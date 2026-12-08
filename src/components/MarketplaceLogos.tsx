@@ -5,7 +5,7 @@ export function MarketplaceLogos() {
       <div
         role="img"
         aria-label="Amazon India"
-        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 grayscale opacity-75 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:opacity-100 hover:grayscale-0"
+        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:shadow-sm"
       >
         <svg viewBox="0 0 130 40" className="h-7 w-auto" aria-hidden="true">
           <title>Amazon</title>
@@ -43,7 +43,7 @@ export function MarketplaceLogos() {
       <div
         role="img"
         aria-label="Flipkart"
-        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 grayscale opacity-75 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:opacity-100 hover:grayscale-0"
+        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:shadow-sm"
       >
         <svg viewBox="0 0 140 40" className="h-7 w-auto" aria-hidden="true">
           <title>Flipkart</title>
@@ -72,7 +72,7 @@ export function MarketplaceLogos() {
       <div
         role="img"
         aria-label="Meesho"
-        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 grayscale opacity-75 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:opacity-100 hover:grayscale-0"
+        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:shadow-sm"
       >
         <svg viewBox="0 0 132 40" className="h-7 w-auto" aria-hidden="true">
           <title>Meesho</title>
@@ -102,7 +102,7 @@ export function MarketplaceLogos() {
       <div
         role="img"
         aria-label="Shopsy"
-        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 grayscale opacity-75 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:opacity-100 hover:grayscale-0"
+        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:shadow-sm"
       >
         <svg viewBox="0 0 132 40" className="h-7 w-auto" aria-hidden="true">
           <title>Shopsy</title>
@@ -136,7 +136,7 @@ export function MarketplaceLogos() {
       <div
         role="img"
         aria-label="Myntra"
-        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 grayscale opacity-75 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:opacity-100 hover:grayscale-0"
+        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:shadow-sm"
       >
         <svg viewBox="0 0 132 40" className="h-7 w-auto" aria-hidden="true">
           <title>Myntra</title>
@@ -174,7 +174,7 @@ export function MarketplaceLogos() {
       <div
         role="img"
         aria-label="Nykaa"
-        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 grayscale opacity-75 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:opacity-100 hover:grayscale-0"
+        className="group flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-[#E5E0D8] bg-white px-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:shadow-sm"
       >
         <svg viewBox="0 0 130 40" className="h-7 w-auto" aria-hidden="true">
           <title>Nykaa</title>

@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 function revalidateServicePaths(id?: string) {
   revalidatePath("/", "layout");
   revalidatePath("/");
+  revalidatePath("/services");
   if (id) revalidatePath(`/services/${id}`);
   revalidatePath("/services/[id]", "page");
   revalidatePath("/admin");

@@ -1,3 +1,4 @@
+import { isSmtpConfigured, sendCustomerEmail } from "@/lib/mailer";
 import { createAdminClient, isAdminClientConfigured } from "@/utils/supabase/admin";
 import { createClient, isSupabaseConfigured } from "@/utils/supabase/server";
 import crypto from "crypto";
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
 
     const { data: course, error: courseError } = await adminClient
       .from("courses")
-      .select("id, price, access_link")
+      .select("id, title, price, access_link")
       .eq("id", courseId)
       .maybeSingle();
 
@@ -127,6 +128,42 @@ export async function POST(request: Request) {
       typeof course.access_link === "string" && course.access_link.trim()
         ? course.access_link.trim()
         : null;
+
+    if (isSmtpConfigured() && user.email) {
+      try {
+        const courseTitle =
+          typeof course.title === "string" && course.title.trim()
+            ? course.title.trim()
+            : "Kivanto Workshop";
+        const amountFormatted = new Intl.NumberFormat("en-IN").format(
+          Number(course.price)
+        );
+        const accessSection = accessLink
+          ? `<p style="margin:16px 0;"><a href="${accessLink}" style="display:inline-block;background:#1B4332;color:#FFFFFF;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;">Join Workshop Access Link</a></p>`
+          : `<p style="margin:16px 0;color:#52606D;">You can access all your enrolled courses anytime in your Kivanto account under Enrolled Courses.</p>`;
+
+        await sendCustomerEmail({
+          to: user.email,
+          subject: `Enrollment Confirmed: ${courseTitle}`,
+          html: `
+            <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#FFFFFF;color:#1F2933;border:1px solid #E5E0D8;border-radius:16px;">
+              <p style="font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#1B4332;margin:0 0 8px;">Kivanto</p>
+              <h1 style="font-size:22px;margin:0 0 12px;color:#1F2933;">You&apos;re enrolled in ${courseTitle}</h1>
+              <p style="font-size:14px;line-height:1.6;color:#52606D;margin:0 0 16px;">Thank you for your payment. Your workshop seat is confirmed.</p>
+              <div style="background:#F5F1EB;padding:14px 16px;border-radius:12px;font-size:13px;line-height:1.7;">
+                <div><strong>Workshop:</strong> ${courseTitle}</div>
+                <div><strong>Amount Paid:</strong> ₹${amountFormatted}</div>
+                <div><strong>Payment ID:</strong> ${razorpay_payment_id}</div>
+              </div>
+              ${accessSection}
+              <p style="font-size:12px;color:#52606D;margin-top:20px;">Need help? Simply reply directly to this email.</p>
+            </div>
+          `,
+        });
+      } catch {
+        // Non-blocking: payment & enrollment are already recorded cleanly.
+      }
+    }
 
     return NextResponse.json({
       success: true,

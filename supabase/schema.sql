@@ -8,10 +8,13 @@ create table if not exists public.site_settings (
   logo_url text not null default '',
   contact_email text not null default 'support@sellorsphere.in',
   contact_phone text not null default '+91 85869 50386',
-  instagram_url text not null default 'https://instagram.com/sellorsphere',
-  youtube_url text not null default 'https://youtube.com/@sellorsphere',
-  facebook_url text not null default 'https://facebook.com/sellorsphere',
+  instagram_url text not null default '',
+  youtube_url text not null default '',
+  facebook_url text not null default '',
   whatsapp_number text not null default '918586950386',
+  whatsapp_default_message text not null default 'Hi SellorSphere! I would like to learn more about your e-commerce services and workshops.',
+  whatsapp_service_message text not null default 'Hi SellorSphere! I would like to enquire about your service: {service}.',
+  whatsapp_workshop_message text not null default 'Hi SellorSphere! I want to enroll in "{workshop}" (₹{price}). Please share payment details.',
   show_service_prices boolean not null default false,
   hero_stats jsonb not null default '[
     {"value": "6+", "label": "Marketplaces"},
@@ -19,6 +22,15 @@ create table if not exists public.site_settings (
     {"value": "End-to-End", "label": "Growth"},
     {"value": "Live", "label": "Seller Workshops"}
   ]'::jsonb,
+  hero_title text not null default 'Scale Your E-Commerce Brand Across India',
+  hero_title_size_desktop integer not null default 56,
+  hero_title_size_mobile integer not null default 34,
+  hero_subtitle text not null default 'Marketplace management services & practical seller workshops.',
+  hero_primary_cta_text text not null default 'Explore Services',
+  hero_secondary_cta_text text not null default 'Browse Workshops',
+  hero_tertiary_cta_text text not null default 'Our Results',
+  hero_image_url text not null default 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1400&q=85',
+  home_sections_content jsonb not null default '{}'::jsonb,
   operational_address text not null default '',
   about_us_content text not null default '',
   privacy_policy_content text not null default '',
@@ -30,6 +42,9 @@ create table if not exists public.site_settings (
 alter table public.site_settings add column if not exists brand_name text not null default 'SellorSphere';
 alter table public.site_settings add column if not exists logo_url text not null default '';
 alter table public.site_settings add column if not exists facebook_url text not null default '';
+alter table public.site_settings add column if not exists whatsapp_default_message text not null default 'Hi SellorSphere! I would like to learn more about your e-commerce services and workshops.';
+alter table public.site_settings add column if not exists whatsapp_service_message text not null default 'Hi SellorSphere! I would like to enquire about your service: {service}.';
+alter table public.site_settings add column if not exists whatsapp_workshop_message text not null default 'Hi SellorSphere! I want to enroll in "{workshop}" (₹{price}). Please share payment details.';
 alter table public.site_settings add column if not exists show_service_prices boolean not null default false;
 alter table public.site_settings add column if not exists hero_stats jsonb not null default '[
   {"value": "6+", "label": "Marketplaces"},
@@ -37,6 +52,15 @@ alter table public.site_settings add column if not exists hero_stats jsonb not n
   {"value": "End-to-End", "label": "Growth"},
   {"value": "Live", "label": "Seller Workshops"}
 ]'::jsonb;
+alter table public.site_settings add column if not exists hero_title text not null default 'Scale Your E-Commerce Brand Across India';
+alter table public.site_settings add column if not exists hero_title_size_desktop integer not null default 56;
+alter table public.site_settings add column if not exists hero_title_size_mobile integer not null default 34;
+alter table public.site_settings add column if not exists hero_subtitle text not null default 'Marketplace management services & practical seller workshops.';
+alter table public.site_settings add column if not exists hero_primary_cta_text text not null default 'Explore Services';
+alter table public.site_settings add column if not exists hero_secondary_cta_text text not null default 'Browse Workshops';
+alter table public.site_settings add column if not exists hero_tertiary_cta_text text not null default 'Our Results';
+alter table public.site_settings add column if not exists hero_image_url text not null default 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1400&q=85';
+alter table public.site_settings add column if not exists home_sections_content jsonb not null default '{}'::jsonb;
 alter table public.site_settings add column if not exists operational_address text not null default '';
 alter table public.site_settings add column if not exists about_us_content text not null default '';
 alter table public.site_settings add column if not exists privacy_policy_content text not null default '';
@@ -299,11 +323,25 @@ create table if not exists public.courses (
   access_link text,
   display_order integer not null default 0,
   is_active boolean not null default true,
+  countdown_enabled boolean not null default false,
+  countdown_target timestamptz,
+  countdown_show_days boolean not null default true,
+  countdown_show_hours boolean not null default true,
+  countdown_show_minutes boolean not null default true,
+  countdown_show_seconds boolean not null default true,
+  countdown_label text not null default 'left to start',
   created_at timestamptz not null default now()
 );
 
 alter table public.courses add column if not exists image_url text;
 alter table public.courses add column if not exists display_order integer not null default 0;
+alter table public.courses add column if not exists countdown_enabled boolean not null default false;
+alter table public.courses add column if not exists countdown_target timestamptz;
+alter table public.courses add column if not exists countdown_show_days boolean not null default true;
+alter table public.courses add column if not exists countdown_show_hours boolean not null default true;
+alter table public.courses add column if not exists countdown_show_minutes boolean not null default true;
+alter table public.courses add column if not exists countdown_show_seconds boolean not null default true;
+alter table public.courses add column if not exists countdown_label text not null default 'left to start';
 
 alter table public.courses enable row level security;
 

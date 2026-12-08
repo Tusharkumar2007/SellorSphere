@@ -30,7 +30,7 @@ async function ServiceDetailContent({ params }: ServiceDetailPageProps) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
         <Link
-          href="/#services"
+          href="/services"
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#1B4332] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -50,10 +50,21 @@ async function ServiceDetailContent({ params }: ServiceDetailPageProps) {
     ? service.sub_services
     : [];
   const showPrices = siteSettings.show_service_prices;
+  const serviceTemplate =
+    siteSettings.whatsapp_service_message?.trim() ||
+    `Hi ${siteSettings.brand_name}! I would like to enquire about your service: {service}.`;
+  let resolvedServiceMessage = serviceTemplate.includes("{service}")
+    ? serviceTemplate.replace(/\{service\}/g, service.title)
+    : `${serviceTemplate} (${service.title})`;
+  if (showPrices && service.price_label) {
+    resolvedServiceMessage = resolvedServiceMessage.includes("{price}")
+      ? resolvedServiceMessage.replace(/\{price\}/g, service.price_label)
+      : `${resolvedServiceMessage} (${service.price_label})`;
+  } else {
+    resolvedServiceMessage = resolvedServiceMessage.replace(/\s*\(?\{price\}\)?/g, "");
+  }
   const whatsappHref = `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
-    showPrices && service.price_label
-      ? `Hi SellorSphere! I'd like to enquire about "${service.title}" (${service.price_label}).`
-      : `Hi SellorSphere! I'd like to enquire about "${service.title}".`
+    resolvedServiceMessage
   )}`;
 
   return (
@@ -63,7 +74,7 @@ async function ServiceDetailContent({ params }: ServiceDetailPageProps) {
         <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Link
-              href="/#services"
+              href="/services"
               className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E5E0D8] bg-[#F5F1EB] px-4 py-2 text-xs font-semibold text-[#1F2933] transition-all duration-200 hover:border-[#1B4332] hover:text-[#1B4332]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -205,7 +216,7 @@ async function ServiceDetailContent({ params }: ServiceDetailPageProps) {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                href="/#services"
+                href="/services"
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D9D4CC] px-5 py-3 text-sm font-semibold text-[#1F2933] transition-colors duration-200 hover:bg-[#F5F1EB]"
               >
                 <ArrowLeft className="h-4 w-4" />

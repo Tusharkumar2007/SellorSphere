@@ -1,5 +1,10 @@
 import { requireAdminAccess } from "@/lib/admin-auth";
-import { normalizeHeroStats } from "@/lib/normalizers";
+import { DEFAULT_SITE_SETTINGS, mapSiteSettingsRow } from "@/lib/data";
+import {
+  normalizeHeroStats,
+  normalizeHomeSectionsContent,
+  normalizePositiveInt,
+} from "@/lib/normalizers";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
@@ -7,6 +12,7 @@ function revalidateSitePaths() {
   revalidateTag("site-settings", { expire: 0 });
   revalidatePath("/", "layout");
   revalidatePath("/");
+  revalidatePath("/services");
   revalidatePath("/workshops");
   revalidatePath("/services/[id]", "page");
   revalidatePath("/about");
@@ -32,11 +38,53 @@ export async function PATCH(request: Request) {
       contact_email: String(body.contact_email ?? "").trim(),
       contact_phone: String(body.contact_phone ?? "").trim(),
       whatsapp_number: String(body.whatsapp_number ?? "").replace(/[^0-9]/g, ""),
+      whatsapp_default_message:
+        String(body.whatsapp_default_message ?? "").trim() ||
+        DEFAULT_SITE_SETTINGS.whatsapp_default_message,
+      whatsapp_service_message:
+        String(body.whatsapp_service_message ?? "").trim() ||
+        DEFAULT_SITE_SETTINGS.whatsapp_service_message,
+      whatsapp_workshop_message:
+        String(body.whatsapp_workshop_message ?? "").trim() ||
+        DEFAULT_SITE_SETTINGS.whatsapp_workshop_message,
       instagram_url: String(body.instagram_url ?? "").trim(),
       youtube_url: String(body.youtube_url ?? "").trim(),
       facebook_url: String(body.facebook_url ?? "").trim(),
       show_service_prices: Boolean(body.show_service_prices),
       hero_stats: normalizeHeroStats(body.hero_stats),
+      hero_title:
+        String(body.hero_title ?? "").trim() || DEFAULT_SITE_SETTINGS.hero_title,
+      hero_title_size_desktop: normalizePositiveInt(
+        body.hero_title_size_desktop,
+        DEFAULT_SITE_SETTINGS.hero_title_size_desktop,
+        16,
+        120
+      ),
+      hero_title_size_mobile: normalizePositiveInt(
+        body.hero_title_size_mobile,
+        DEFAULT_SITE_SETTINGS.hero_title_size_mobile,
+        14,
+        80
+      ),
+      hero_subtitle:
+        String(body.hero_subtitle ?? "").trim() ||
+        DEFAULT_SITE_SETTINGS.hero_subtitle,
+      hero_primary_cta_text:
+        String(body.hero_primary_cta_text ?? "").trim() ||
+        DEFAULT_SITE_SETTINGS.hero_primary_cta_text,
+      hero_secondary_cta_text:
+        String(body.hero_secondary_cta_text ?? "").trim() ||
+        DEFAULT_SITE_SETTINGS.hero_secondary_cta_text,
+      hero_tertiary_cta_text:
+        String(body.hero_tertiary_cta_text ?? "").trim() ||
+        DEFAULT_SITE_SETTINGS.hero_tertiary_cta_text,
+      hero_image_url:
+        String(body.hero_image_url ?? "").trim() ||
+        DEFAULT_SITE_SETTINGS.hero_image_url,
+      home_sections_content: normalizeHomeSectionsContent(
+        body.home_sections_content,
+        DEFAULT_SITE_SETTINGS.home_sections_content
+      ),
       operational_address: String(body.operational_address ?? "").trim(),
       about_us_content: String(body.about_us_content ?? "").trim(),
       privacy_policy_content: String(body.privacy_policy_content ?? "").trim(),
@@ -68,7 +116,9 @@ export async function PATCH(request: Request) {
       }
 
       revalidateSitePaths();
-      return NextResponse.json({ settings: data });
+      return NextResponse.json({
+        settings: mapSiteSettingsRow(data as Record<string, unknown>),
+      });
     }
 
     const { data, error } = await auth.db
@@ -82,7 +132,9 @@ export async function PATCH(request: Request) {
     }
 
     revalidateSitePaths();
-    return NextResponse.json({ settings: data });
+    return NextResponse.json({
+      settings: mapSiteSettingsRow(data as Record<string, unknown>),
+    });
   } catch (err) {
     return NextResponse.json(
       {

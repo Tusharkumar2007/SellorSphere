@@ -5,6 +5,8 @@ import {
   normalizeCourse,
   normalizeFaq,
   normalizeHeroStats,
+  normalizeHomeSectionsContent,
+  normalizePositiveInt,
   normalizeResult,
   normalizeReview,
   normalizeService,
@@ -15,6 +17,7 @@ import {
   Enrollment,
   FaqItem,
   HeroStatItem,
+  HomeSectionsContent,
   ResultItem,
   ReviewItem,
   Service,
@@ -40,6 +43,19 @@ export const DEFAULT_HERO_STATS: HeroStatItem[] = [
   { value: "Live", label: "Seller Workshops" },
 ];
 
+export const DEFAULT_HOME_SECTIONS_CONTENT: HomeSectionsContent = {
+  services_title: "Our Services",
+  services_subtitle: "Click any service to explore included deliverables.",
+  services_banner_image_url: "",
+  results_title: "Our Results",
+  results_subtitle: "Verified marketplace outcomes delivered for Indian brands.",
+  results_banner_image_url: "",
+  workshops_title: "Featured Workshops",
+  workshops_banner_image_url: "",
+  reviews_title: "Customer Reviews & Ratings",
+  faqs_title: "Frequently Asked Questions",
+};
+
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: 1,
   brand_name: "SellorSphere",
@@ -50,8 +66,24 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   youtube_url: "https://youtube.com/@sellorsphere",
   facebook_url: "https://facebook.com/sellorsphere",
   whatsapp_number: "918586950386",
+  whatsapp_default_message:
+    "Hi SellorSphere! I would like to learn more about your e-commerce services and workshops.",
+  whatsapp_service_message:
+    "Hi SellorSphere! I would like to enquire about your service: {service}.",
+  whatsapp_workshop_message:
+    'Hi SellorSphere! I want to enroll in "{workshop}" (₹{price}). Please share payment details.',
   show_service_prices: false,
   hero_stats: DEFAULT_HERO_STATS,
+  hero_title: "Scale Your E-Commerce Brand Across India",
+  hero_title_size_desktop: 56,
+  hero_title_size_mobile: 34,
+  hero_subtitle: "Marketplace management services & practical seller workshops.",
+  hero_primary_cta_text: "Explore Services",
+  hero_secondary_cta_text: "Browse Workshops",
+  hero_tertiary_cta_text: "Our Results",
+  hero_image_url:
+    "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1400&q=85",
+  home_sections_content: DEFAULT_HOME_SECTIONS_CONTENT,
   operational_address:
     "SellorSphere E-Commerce Services, Sector 62, Noida, Uttar Pradesh - 201309, India",
   about_us_content:
@@ -390,6 +422,13 @@ export const PREVIEW_COURSES: Course[] = [
     access_link: "https://meet.google.com/sellorsphere-bootcamp",
     display_order: 1,
     is_active: true,
+    countdown_enabled: false,
+    countdown_target: null,
+    countdown_show_days: true,
+    countdown_show_hours: true,
+    countdown_show_minutes: true,
+    countdown_show_seconds: true,
+    countdown_label: "left to start",
     created_at: "",
   },
   {
@@ -404,6 +443,13 @@ export const PREVIEW_COURSES: Course[] = [
     access_link: "https://learn.sellorsphere.in/ads-lab",
     display_order: 2,
     is_active: true,
+    countdown_enabled: false,
+    countdown_target: null,
+    countdown_show_days: true,
+    countdown_show_hours: true,
+    countdown_show_minutes: true,
+    countdown_show_seconds: true,
+    countdown_label: "left to start",
     created_at: "",
   },
   {
@@ -418,6 +464,13 @@ export const PREVIEW_COURSES: Course[] = [
     access_link: "https://learn.sellorsphere.in/brand-cohort",
     display_order: 3,
     is_active: true,
+    countdown_enabled: false,
+    countdown_target: null,
+    countdown_show_days: true,
+    countdown_show_hours: true,
+    countdown_show_minutes: true,
+    countdown_show_seconds: true,
+    countdown_label: "left to start",
     created_at: "",
   },
   {
@@ -432,13 +485,20 @@ export const PREVIEW_COURSES: Course[] = [
     access_link: "https://learn.sellorsphere.in/value-commerce",
     display_order: 4,
     is_active: true,
+    countdown_enabled: false,
+    countdown_target: null,
+    countdown_show_days: true,
+    countdown_show_hours: true,
+    countdown_show_minutes: true,
+    countdown_show_seconds: true,
+    countdown_label: "left to start",
     created_at: "",
   },
 ];
 
 // Normalizers imported from @/lib/normalizers
 
-function mapSiteSettingsRow(row: Record<string, unknown>): SiteSettings {
+export function mapSiteSettingsRow(row: Record<string, unknown>): SiteSettings {
   return {
     id:
       typeof row.id === "number" || typeof row.id === "string"
@@ -458,13 +518,9 @@ function mapSiteSettingsRow(row: Record<string, unknown>): SiteSettings {
         ? row.contact_phone
         : DEFAULT_SITE_SETTINGS.contact_phone,
     instagram_url:
-      typeof row.instagram_url === "string" && row.instagram_url.trim()
-        ? row.instagram_url
-        : DEFAULT_SITE_SETTINGS.instagram_url,
+      typeof row.instagram_url === "string" ? row.instagram_url.trim() : "",
     youtube_url:
-      typeof row.youtube_url === "string" && row.youtube_url.trim()
-        ? row.youtube_url
-        : DEFAULT_SITE_SETTINGS.youtube_url,
+      typeof row.youtube_url === "string" ? row.youtube_url.trim() : "",
     facebook_url:
       typeof row.facebook_url === "string" ? row.facebook_url.trim() : "",
     whatsapp_number:
@@ -474,11 +530,69 @@ function mapSiteSettingsRow(row: Record<string, unknown>): SiteSettings {
           : DEFAULT_SITE_SETTINGS.whatsapp_number) ||
         DEFAULT_SITE_SETTINGS.whatsapp_number
       ).replace(/[^0-9]/g, "") || DEFAULT_SITE_SETTINGS.whatsapp_number,
+    whatsapp_default_message:
+      typeof row.whatsapp_default_message === "string" &&
+      row.whatsapp_default_message.trim()
+        ? row.whatsapp_default_message.trim()
+        : DEFAULT_SITE_SETTINGS.whatsapp_default_message,
+    whatsapp_service_message:
+      typeof row.whatsapp_service_message === "string" &&
+      row.whatsapp_service_message.trim()
+        ? row.whatsapp_service_message.trim()
+        : DEFAULT_SITE_SETTINGS.whatsapp_service_message,
+    whatsapp_workshop_message:
+      typeof row.whatsapp_workshop_message === "string" &&
+      row.whatsapp_workshop_message.trim()
+        ? row.whatsapp_workshop_message.trim()
+        : DEFAULT_SITE_SETTINGS.whatsapp_workshop_message,
     show_service_prices: Boolean(row.show_service_prices),
     hero_stats: (() => {
       const parsed = normalizeHeroStats(row.hero_stats);
       return parsed.length > 0 ? parsed : DEFAULT_HERO_STATS;
     })(),
+    hero_title:
+      typeof row.hero_title === "string" && row.hero_title.trim()
+        ? row.hero_title.trim()
+        : DEFAULT_SITE_SETTINGS.hero_title,
+    hero_title_size_desktop: normalizePositiveInt(
+      row.hero_title_size_desktop,
+      DEFAULT_SITE_SETTINGS.hero_title_size_desktop,
+      16,
+      120
+    ),
+    hero_title_size_mobile: normalizePositiveInt(
+      row.hero_title_size_mobile,
+      DEFAULT_SITE_SETTINGS.hero_title_size_mobile,
+      14,
+      80
+    ),
+    hero_subtitle:
+      typeof row.hero_subtitle === "string" && row.hero_subtitle.trim()
+        ? row.hero_subtitle.trim()
+        : DEFAULT_SITE_SETTINGS.hero_subtitle,
+    hero_primary_cta_text:
+      typeof row.hero_primary_cta_text === "string" &&
+      row.hero_primary_cta_text.trim()
+        ? row.hero_primary_cta_text.trim()
+        : DEFAULT_SITE_SETTINGS.hero_primary_cta_text,
+    hero_secondary_cta_text:
+      typeof row.hero_secondary_cta_text === "string" &&
+      row.hero_secondary_cta_text.trim()
+        ? row.hero_secondary_cta_text.trim()
+        : DEFAULT_SITE_SETTINGS.hero_secondary_cta_text,
+    hero_tertiary_cta_text:
+      typeof row.hero_tertiary_cta_text === "string" &&
+      row.hero_tertiary_cta_text.trim()
+        ? row.hero_tertiary_cta_text.trim()
+        : DEFAULT_SITE_SETTINGS.hero_tertiary_cta_text,
+    hero_image_url:
+      typeof row.hero_image_url === "string" && row.hero_image_url.trim()
+        ? row.hero_image_url.trim()
+        : DEFAULT_SITE_SETTINGS.hero_image_url,
+    home_sections_content: normalizeHomeSectionsContent(
+      row.home_sections_content,
+      DEFAULT_HOME_SECTIONS_CONTENT
+    ),
     operational_address:
       typeof row.operational_address === "string" &&
       row.operational_address.trim()
@@ -761,7 +875,7 @@ export async function getActiveCourses(): Promise<{
     const primary = await supabase
       .from("courses")
       .select(
-        "id, title, description, type, price, image_url, access_link, display_order, is_active, created_at"
+        "id, title, description, type, price, image_url, access_link, display_order, is_active, countdown_enabled, countdown_target, countdown_show_days, countdown_show_hours, countdown_show_minutes, countdown_show_seconds, countdown_label, created_at"
       )
       .eq("is_active", true)
       .order("display_order", { ascending: true })
@@ -773,8 +887,12 @@ export async function getActiveCourses(): Promise<{
     >[];
     let error = primary.error;
 
-    // Graceful fallback if display_order column hasn't been added yet
-    if (error && error.message.includes("display_order")) {
+    // Graceful fallback if display_order or countdown_* columns haven't been added yet
+    if (
+      error &&
+      (error.message.includes("display_order") ||
+        error.message.includes("countdown_"))
+    ) {
       const retry = await supabase
         .from("courses")
         .select(

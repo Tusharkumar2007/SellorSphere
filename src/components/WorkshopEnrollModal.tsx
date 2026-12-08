@@ -20,6 +20,7 @@ interface WorkshopEnrollModalProps {
   course: Course | null;
   userId: string | null;
   whatsappNumber: string;
+  whatsappWorkshopMessage?: string;
   onClose: () => void;
   onEnrolled: (courseId: string) => void;
 }
@@ -72,6 +73,7 @@ export function WorkshopEnrollModal({
   course,
   userId,
   whatsappNumber,
+  whatsappWorkshopMessage,
   onClose,
   onEnrolled,
 }: WorkshopEnrollModalProps) {
@@ -346,7 +348,12 @@ export function WorkshopEnrollModal({
 
               <a
                 href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
-                  `Hi SellorSphere! I want to enroll in "${course.title}" (₹${formatINR(course.price)}). Please share payment details.`
+                  (
+                    whatsappWorkshopMessage?.trim() ||
+                    'Hi SellorSphere! I want to enroll in "{workshop}" (₹{price}). Please share payment details.'
+                  )
+                    .replace(/\{workshop\}/g, course.title)
+                    .replace(/\{price\}/g, formatINR(course.price))
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"

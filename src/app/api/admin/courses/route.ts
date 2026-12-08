@@ -11,6 +11,48 @@ function revalidateCoursePaths() {
   revalidatePath("/admin");
 }
 
+function parseCourseCountdown(body: Record<string, unknown>) {
+  const showDays =
+    body.countdown_show_days === undefined
+      ? true
+      : Boolean(body.countdown_show_days);
+  const showHours =
+    body.countdown_show_hours === undefined
+      ? true
+      : Boolean(body.countdown_show_hours);
+  const showMinutes =
+    body.countdown_show_minutes === undefined
+      ? true
+      : Boolean(body.countdown_show_minutes);
+  const showSeconds =
+    body.countdown_show_seconds === undefined
+      ? true
+      : Boolean(body.countdown_show_seconds);
+  const anyUnit = showDays || showHours || showMinutes || showSeconds;
+
+  let countdownTarget: string | null = null;
+  if (
+    typeof body.countdown_target === "string" &&
+    body.countdown_target.trim()
+  ) {
+    const parsed = new Date(body.countdown_target.trim());
+    if (!Number.isNaN(parsed.getTime())) {
+      countdownTarget = parsed.toISOString();
+    }
+  }
+
+  return {
+    countdown_enabled: Boolean(body.countdown_enabled),
+    countdown_target: countdownTarget,
+    countdown_show_days: showDays,
+    countdown_show_hours: showHours,
+    countdown_show_minutes: showMinutes,
+    countdown_show_seconds: anyUnit ? showSeconds : true,
+    countdown_label:
+      String(body.countdown_label ?? "").trim() || "left to start",
+  };
+}
+
 export async function POST(request: Request) {
   const auth = await requireAdminAccess();
   if (!auth.ok) {
@@ -18,7 +60,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.json();
+    const body = (await request.json()) as Record<string, unknown>;
+    const countdown = parseCourseCountdown(body);
+
     const { data, error } = await auth.db
       .from("courses")
       .insert({
@@ -30,6 +74,7 @@ export async function POST(request: Request) {
         image_url: body.image_url || null,
         display_order: Number(body.display_order ?? 0),
         is_active: body.is_active !== false,
+        ...countdown,
       })
       .select("*")
       .single();
@@ -57,7 +102,7 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const body = await request.json();
+    const body = (await request.json()) as Record<string, unknown>;
     const id = String(body.id ?? "").trim();
     if (!id) {
       return NextResponse.json({ error: "Course id is required." }, { status: 400 });
@@ -78,6 +123,18 @@ export async function PATCH(request: Request) {
     if (body.display_order !== undefined)
       updates.display_order = Number(body.display_order ?? 0);
     if (body.is_active !== undefined) updates.is_active = Boolean(body.is_active);
+
+    if (
+      body.countdown_enabled !== undefined ||
+      body.countdown_target !== undefined ||
+      body.countdown_show_days !== undefined ||
+      body.countdown_show_hours !== undefined ||
+      body.countdown_show_minutes !== undefined ||
+      body.countdown_show_seconds !== undefined ||
+      body.countdown_label !== undefined
+    ) {
+      Object.assign(updates, parseCourseCountdown(body));
+    }
 
     const { data, error } = await auth.db
       .from("courses")

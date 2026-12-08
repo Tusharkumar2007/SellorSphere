@@ -2,12 +2,20 @@ import { MessageCircle } from "lucide-react";
 
 interface FloatingWhatsAppProps {
   whatsappNumber: string;
+  defaultMessage?: string;
 }
 
-export function FloatingWhatsApp({ whatsappNumber }: FloatingWhatsAppProps) {
+const FALLBACK_DEFAULT_MESSAGE =
+  "Hi SellorSphere! I would like to learn more about your e-commerce services and workshops.";
+
+export function FloatingWhatsApp({
+  whatsappNumber,
+  defaultMessage,
+}: FloatingWhatsAppProps) {
   const cleanNumber = whatsappNumber.replace(/[^0-9]/g, "") || "918586950386";
+  const message = defaultMessage?.trim() || FALLBACK_DEFAULT_MESSAGE;
   const href = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(
-    "Hi SellorSphere! I would like to learn more about your e-commerce services and workshops."
+    message
   )}`;
 
   return (

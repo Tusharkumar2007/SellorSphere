@@ -17,6 +17,7 @@ import {
   LogIn,
   LogOut,
   Mail,
+  Menu,
   PencilLine,
   Phone,
   Save,
@@ -50,8 +51,18 @@ export function AppShell({
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
+  // Mobile dropdown menu state (ONLY when logged in on < md screens)
+  const [mobileMenuForPath, setMobileMenuForPath] = useState<string | null>(
+    null
+  );
+  const mobileMenuOpen =
+    Boolean(userProfile) && mobileMenuForPath === pathname;
+
   const setDrawerOpen = (open: boolean) => {
     setOpenForPath(open ? pathname : null);
+    if (open) {
+      setMobileMenuForPath(null);
+    }
     if (!open) {
       setEditProfileOpen(false);
       setChangePasswordOpen(false);
@@ -213,7 +224,8 @@ export function AppShell({
   };
 
   const navTabs = [
-    { label: "Services", href: "/" },
+    { label: "Home", href: "/" },
+    { label: "Services", href: "/services" },
     { label: "Workshops", href: "/workshops" },
     ...(userProfile
       ? [{ label: "Your Courses", href: "/your-courses" }]
@@ -221,7 +233,7 @@ export function AppShell({
   ];
 
   const isActiveTab = (href: string) => {
-    if (href === "/") return pathname === "/" || pathname.startsWith("/services");
+    if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -471,22 +483,42 @@ export function AppShell({
             })}
           </nav>
 
-          {/* Right: Login / Sign Up for Guests OR Profile Avatar Button when Logged In */}
+          {/* Right: Login / Sign Up for Guests OR Profile Avatar + Mobile Menu Button when Logged In */}
           <div className="shrink-0 md:justify-self-end">
             {userProfile ? (
-              <button
-                type="button"
-                onClick={handleOpenDrawer}
-                aria-label="Open profile sidebar"
-                className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#E5E0D8] bg-[#F5F1EB] p-1 text-sm font-medium text-[#1F2933] transition-all duration-200 hover:border-[#1B4332]/50 hover:bg-[#EDE7DE] sm:py-1 sm:pl-1.5 sm:pr-3"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1B4332] text-xs font-semibold text-white">
-                  {initials}
-                </span>
-                <span className="hidden max-w-[120px] truncate sm:inline">
-                  {displayedName}
-                </span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenDrawer}
+                  aria-label="Open profile sidebar"
+                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#E5E0D8] bg-[#F5F1EB] p-1 text-sm font-medium text-[#1F2933] transition-all duration-200 hover:border-[#1B4332]/50 hover:bg-[#EDE7DE] sm:py-1 sm:pl-1.5 sm:pr-3"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1B4332] text-xs font-semibold text-white">
+                    {initials}
+                  </span>
+                  <span className="hidden max-w-[120px] truncate sm:inline">
+                    {displayedName}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMobileMenuForPath(mobileMenuOpen ? null : pathname)
+                  }
+                  aria-expanded={mobileMenuOpen}
+                  aria-label={
+                    mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+                  }
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E5E0D8] bg-[#F5F1EB] text-[#1F2933] transition-colors duration-200 hover:border-[#1B4332]/50 hover:bg-[#EDE7DE] md:hidden"
+                >
+                  {mobileMenuOpen ? (
+                    <X className="h-5 w-5" />
+                  ) : (
+                    <Menu className="h-5 w-5" />
+                  )}
+                </button>
+              </div>
             ) : (
               <Link
                 href="/auth"
@@ -499,25 +531,72 @@ export function AppShell({
           </div>
         </div>
 
-        {/* Mobile Center Tabs Row (< md) */}
-        <div className="flex items-center justify-center gap-2 border-t border-[#E5E0D8] bg-white px-4 py-2 md:hidden">
-          {navTabs.map((tab) => {
-            const active = isActiveTab(tab.href);
-            return (
+        {/* Mobile Center Tabs Row (< md) — Visible ONLY when Logged Out */}
+        {!userProfile && (
+          <div className="flex items-center justify-center gap-2 border-t border-[#E5E0D8] bg-white px-4 py-2 md:hidden">
+            {navTabs.map((tab) => {
+              const active = isActiveTab(tab.href);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 ${
+                    active
+                      ? "bg-[#1B4332] text-white"
+                      : "bg-[#F5F1EB] text-[#1F2933] hover:bg-[#EDE7DE]"
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Mobile Dropdown Menu Panel (< md) — Logged In Only */}
+        {userProfile && mobileMenuOpen && (
+          <nav
+            aria-label="Mobile navigation"
+            className="space-y-2 border-t border-[#E5E0D8] bg-white px-4 py-3 md:hidden"
+          >
+            {navTabs.map((tab) => {
+              const active = isActiveTab(tab.href);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  onClick={() => setMobileMenuForPath(null)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-full px-4 py-2.5 text-sm font-medium transition-colors duration-200 ${
+                    active
+                      ? "bg-[#183328] text-white"
+                      : "bg-[#F5F1EB] text-[#1F2933] hover:bg-[#EDE7DE]"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </Link>
+              );
+            })}
+
+            {userProfile.role === "admin" && (
               <Link
-                key={tab.href}
-                href={tab.href}
-                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 ${
-                  active
-                    ? "bg-[#1B4332] text-white"
+                href="/admin"
+                onClick={() => setMobileMenuForPath(null)}
+                className={`flex w-full cursor-pointer items-center justify-between rounded-full px-4 py-2.5 text-sm font-medium transition-colors duration-200 ${
+                  isActiveTab("/admin")
+                    ? "bg-[#183328] text-white"
                     : "bg-[#F5F1EB] text-[#1F2933] hover:bg-[#EDE7DE]"
                 }`}
               >
-                {tab.label}
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>Admin</span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </Link>
-            );
-          })}
-        </div>
+            )}
+          </nav>
+        )}
       </header>
 
       {/* Slide-Over Profile Sidebar Drawer (ONLY WHEN LOGGED IN) */}
@@ -996,78 +1075,86 @@ export function AppShell({
             </ul>
           </div>
 
-          <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-white/70">
-              Connect
-            </h3>
-            <div className="flex flex-wrap gap-3">
-              <a
-                href={siteSettings.instagram_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-white hover:text-[#1B4332]"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-4 w-4"
-                  aria-hidden="true"
-                >
-                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-                </svg>
-                Instagram
-              </a>
-              <a
-                href={siteSettings.youtube_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-white hover:text-[#1B4332]"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-4 w-4"
-                  aria-hidden="true"
-                >
-                  <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
-                  <path d="m10 15 5-3-5-3v6Z" />
-                </svg>
-                YouTube
-              </a>
-              {siteSettings.facebook_url?.trim() && (
-                <a
-                  href={siteSettings.facebook_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-white hover:text-[#1B4332]"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-4 w-4"
-                    aria-hidden="true"
+          {(siteSettings.instagram_url?.trim() ||
+            siteSettings.youtube_url?.trim() ||
+            siteSettings.facebook_url?.trim()) && (
+            <div className="space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-white/70">
+                Connect
+              </h3>
+              <div className="flex flex-wrap gap-3">
+                {siteSettings.instagram_url?.trim() && (
+                  <a
+                    href={siteSettings.instagram_url.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-white hover:text-[#1B4332]"
                   >
-                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-                  </svg>
-                  Facebook
-                </a>
-              )}
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                    </svg>
+                    Instagram
+                  </a>
+                )}
+                {siteSettings.youtube_url?.trim() && (
+                  <a
+                    href={siteSettings.youtube_url.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-white hover:text-[#1B4332]"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+                      <path d="m10 15 5-3-5-3v6Z" />
+                    </svg>
+                    YouTube
+                  </a>
+                )}
+                {siteSettings.facebook_url?.trim() && (
+                  <a
+                    href={siteSettings.facebook_url.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-white hover:text-[#1B4332]"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                    </svg>
+                    Facebook
+                  </a>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div className="border-t border-white/15">
@@ -1079,7 +1166,10 @@ export function AppShell({
       </footer>
 
       {/* Floating WhatsApp Button (bottom-right) */}
-      <FloatingWhatsApp whatsappNumber={siteSettings.whatsapp_number} />
+      <FloatingWhatsApp
+        whatsappNumber={siteSettings.whatsapp_number}
+        defaultMessage={siteSettings.whatsapp_default_message}
+      />
     </div>
   );
 }

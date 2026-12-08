@@ -2,11 +2,13 @@
 
 import { MarketplaceLogos } from "@/components/MarketplaceLogos";
 import { PreviewBanner } from "@/components/PreviewBanner";
+import { ServicesMarqueeCarousel } from "@/components/ServicesMarqueeCarousel";
+import { WorkshopCountdown } from "@/components/WorkshopCountdown";
 import {
   WorkshopEnrollModal,
   formatINR,
 } from "@/components/WorkshopEnrollModal";
-import { FALLBACK_RESULT_IMAGE, normalizePlatforms } from "@/lib/normalizers";
+import { FALLBACK_COURSE_IMAGE, FALLBACK_RESULT_IMAGE } from "@/lib/normalizers";
 import {
   Course,
   FaqItem,
@@ -31,7 +33,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useMemo, useState } from "react";
+import { CSSProperties, FormEvent, useMemo, useState } from "react";
 
 interface LandingPageClientProps {
   services: Service[];
@@ -88,6 +90,7 @@ export function LandingPageClient({
 
   const showServicePrices = siteSettings.show_service_prices;
   const whatsappNumber = siteSettings.whatsapp_number;
+  const sections = siteSettings.home_sections_content;
   const heroStats =
     Array.isArray(siteSettings.hero_stats) && siteSettings.hero_stats.length > 0
       ? siteSettings.hero_stats
@@ -217,41 +220,52 @@ export function LandingPageClient({
       <section className="bg-white">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-14 lg:px-8 lg:py-16">
           <div className="space-y-5">
-            <h1 className="text-4xl font-bold leading-[1.12] tracking-tight text-[#1F2933] sm:text-5xl">
-              Scale Your E-Commerce Brand Across India
+            <h1
+              className="hero-dynamic-title font-bold leading-[1.12] tracking-tight text-[#1F2933]"
+              style={
+                {
+                  "--hero-title-mobile": `${siteSettings.hero_title_size_mobile}px`,
+                  "--hero-title-desktop": `${siteSettings.hero_title_size_desktop}px`,
+                } as CSSProperties
+              }
+            >
+              {siteSettings.hero_title}
             </h1>
 
             <p className="max-w-lg text-base text-[#52606D] sm:text-lg">
-              Marketplace management services &amp; practical seller workshops.
+              {siteSettings.hero_subtitle}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <a
-                href="#services"
+              <Link
+                href="/services"
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#1B4332] px-6 py-3.5 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#143326]"
               >
-                Explore Services
+                {siteSettings.hero_primary_cta_text}
                 <ArrowRight className="h-4 w-4" />
-              </a>
+              </Link>
               <Link
                 href="/workshops"
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#1B4332] bg-white px-6 py-3.5 text-sm font-semibold text-[#1B4332] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#F5F1EB]"
               >
-                Browse Workshops
+                {siteSettings.hero_secondary_cta_text}
               </Link>
               <a
                 href="#results"
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D9D4CC] bg-[#F5F1EB] px-6 py-3.5 text-sm font-semibold text-[#1F2933] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332] hover:text-[#1B4332]"
               >
-                Our Results
+                {siteSettings.hero_tertiary_cta_text}
               </a>
             </div>
           </div>
 
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-[#E5E0D8] bg-[#F5F1EB]">
             <Image
-              src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1400&q=85"
-              alt="Indian e-commerce brand packaging and order fulfillment"
+              src={
+                siteSettings.hero_image_url ||
+                "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1400&q=85"
+              }
+              alt={siteSettings.hero_title || "Indian e-commerce brand packaging"}
               fill
               className="object-cover"
               priority
@@ -292,13 +306,33 @@ export function LandingPageClient({
       <section id="services" className="bg-white">
         <div className="mx-auto max-w-7xl space-y-8 px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <h2 className="text-3xl font-bold tracking-tight text-[#1F2933] sm:text-4xl">
-              Our Services
-            </h2>
-            <p className="text-sm text-[#52606D]">
-              Click any service to explore included deliverables.
-            </p>
+            <div className="space-y-1.5">
+              <h2 className="text-3xl font-bold tracking-tight text-[#1F2933] sm:text-4xl">
+                {sections.services_title}
+              </h2>
+              <p className="text-sm text-[#52606D]">
+                {sections.services_subtitle}
+              </p>
+            </div>
+            <Link
+              href="/services"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-sm font-semibold text-[#1B4332] transition-opacity hover:underline"
+            >
+              View All Services
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
+
+          {sections.services_banner_image_url && (
+            <div className="relative aspect-[21/6] w-full overflow-hidden rounded-3xl border border-[#E5E0D8] bg-[#F5F1EB]">
+              <Image
+                src={sections.services_banner_image_url}
+                alt={sections.services_title}
+                fill
+                className="object-cover"
+              />
+            </div>
+          )}
 
           {isPreviewMode && <PreviewBanner entityName="services" />}
 
@@ -316,66 +350,10 @@ export function LandingPageClient({
               </h3>
             </div>
           ) : (
-            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-              {services.map((service) => {
-                const safePlatforms = normalizePlatforms(service.platforms);
-                return (
-                  <Link
-                    key={service.id}
-                    href={`/services/${service.id}`}
-                    className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-[#E5E0D8] bg-white transition-all duration-200 hover:-translate-y-1 hover:border-[#1B4332]/40 hover:shadow-xl"
-                  >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F5F1EB]">
-                      <Image
-                        src={
-                          service.image_url ||
-                          "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=80"
-                        }
-                        alt={service.title}
-                        fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
-                    </div>
-
-                    <div className="flex flex-1 flex-col justify-between p-6">
-                      <div className="space-y-3">
-                        {showServicePrices && service.price_label && (
-                          <span className="inline-block rounded-full bg-[#F5F1EB] px-3 py-1 text-xs font-semibold text-[#1B4332]">
-                            {service.price_label}
-                          </span>
-                        )}
-
-                        <h3 className="text-xl font-bold leading-snug text-[#1F2933]">
-                          {service.title}
-                        </h3>
-
-                        <p className="line-clamp-2 text-sm text-[#52606D]">
-                          {service.description}
-                        </p>
-
-                        {safePlatforms.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {safePlatforms.slice(0, 4).map((platform) => (
-                              <span
-                                key={platform}
-                                className="rounded-md bg-[#F5F1EB] px-2.5 py-1 text-[11px] font-medium text-[#1F2933]"
-                              >
-                                {platform}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="mt-5 flex items-center justify-between border-t border-[#E5E0D8] pt-4 text-sm font-semibold text-[#1B4332]">
-                        <span>Explore Sub-Services</span>
-                        <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+            <ServicesMarqueeCarousel
+              services={services}
+              showServicePrices={showServicePrices}
+            />
           )}
         </div>
       </section>
@@ -385,12 +363,23 @@ export function LandingPageClient({
         <div className="mx-auto max-w-7xl space-y-8 px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <h2 className="text-3xl font-bold tracking-tight text-[#1F2933] sm:text-4xl">
-              Our Results
+              {sections.results_title}
             </h2>
             <p className="text-sm text-[#52606D]">
-              Verified marketplace outcomes delivered for Indian brands.
+              {sections.results_subtitle}
             </p>
           </div>
+
+          {sections.results_banner_image_url && (
+            <div className="relative aspect-[21/6] w-full overflow-hidden rounded-3xl border border-[#E5E0D8] bg-white">
+              <Image
+                src={sections.results_banner_image_url}
+                alt={sections.results_title}
+                fill
+                className="object-cover"
+              />
+            </div>
+          )}
 
           {results.length === 0 ? (
             <div className="rounded-3xl border border-[#E5E0D8] bg-white p-10 text-center text-sm text-[#52606D]">
@@ -431,7 +420,7 @@ export function LandingPageClient({
         <div className="mx-auto max-w-7xl space-y-8 px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <h2 className="text-3xl font-bold tracking-tight text-[#1F2933] sm:text-4xl">
-              Featured Workshops
+              {sections.workshops_title}
             </h2>
             <Link
               href="/workshops"
@@ -442,72 +431,105 @@ export function LandingPageClient({
             </Link>
           </div>
 
-          <div className="grid gap-7 md:grid-cols-2">
+          {sections.workshops_banner_image_url && (
+            <div className="relative aspect-[21/6] w-full overflow-hidden rounded-3xl border border-[#E5E0D8] bg-[#F5F1EB]">
+              <Image
+                src={sections.workshops_banner_image_url}
+                alt={sections.workshops_title}
+                fill
+                className="object-cover"
+              />
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-7">
             {featuredCourses.slice(0, 2).map((course) => {
               const isEnrolled = enrolledIds.includes(course.id);
 
               return (
                 <article
                   key={course.id}
-                  className="flex flex-col overflow-hidden rounded-3xl border border-[#E5E0D8] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:shadow-lg"
+                  className="group flex h-[300px] w-[300px] flex-col overflow-hidden rounded-3xl border border-[#E5E0D8] bg-white transition-all duration-300 hover:-translate-y-2 hover:border-[#1B4332] hover:shadow-xl sm:h-[340px] sm:w-[340px]"
                 >
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F5F1EB]">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isEnrolled
+                        ? router.push("/your-courses")
+                        : handleEnrollClick(course)
+                    }
+                    aria-label={
+                      isEnrolled
+                        ? `Open ${course.title} in Your Courses`
+                        : `Enroll in ${course.title}`
+                    }
+                    className="relative block h-[126px] w-full shrink-0 cursor-pointer overflow-hidden bg-[#F5F1EB] focus:outline-none sm:h-[145px]"
+                  >
                     <Image
-                      src={
-                        course.image_url ||
-                        "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80"
-                      }
+                      src={course.image_url || FALLBACK_COURSE_IMAGE}
                       alt={course.title}
                       fill
-                      className="object-cover"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
-                  </div>
+                  </button>
 
-                  <div className="flex flex-1 flex-col justify-between p-6">
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-[#F5F1EB] px-3 py-1 text-xs font-semibold text-[#1B4332]">
-                          {course.type}
-                        </span>
-                        {isEnrolled && (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B4332]">
-                            <BadgeCheck className="h-4 w-4" />
-                            Enrolled
+                  <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
+                    <div className="space-y-1.5">
+                      <div className="mb-2.5 flex items-center justify-between gap-2">
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="rounded-full bg-[#F5F1EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B4332]">
+                            {course.type}
                           </span>
-                        )}
+                          {isEnrolled && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1B4332]">
+                              <BadgeCheck className="h-3.5 w-3.5" />
+                              Enrolled
+                            </span>
+                          )}
+                        </div>
+
+                        <WorkshopCountdown
+                          enabled={course.countdown_enabled}
+                          targetDate={course.countdown_target}
+                          showDays={course.countdown_show_days}
+                          showHours={course.countdown_show_hours}
+                          showMinutes={course.countdown_show_minutes}
+                          showSeconds={course.countdown_show_seconds}
+                          label={course.countdown_label}
+                        />
                       </div>
 
-                      <h3 className="text-xl font-bold text-[#1F2933]">
+                      <h3 className="line-clamp-1 text-base font-bold leading-snug text-[#1F2933] sm:text-lg">
                         {course.title}
                       </h3>
 
-                      <p className="text-sm text-[#52606D]">
+                      <p className="line-clamp-2 text-xs leading-relaxed text-[#52606D]">
                         {course.description}
                       </p>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E0D8] pt-4">
-                      <div className="inline-flex items-center text-2xl font-bold text-[#1F2933]">
-                        <IndianRupee className="h-5 w-5 text-[#1B4332]" />
+                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#E5E0D8] pt-2.5">
+                      <div className="inline-flex items-center text-base font-bold text-[#1F2933] sm:text-lg">
+                        <IndianRupee className="h-4 w-4 text-[#1B4332]" />
                         <span>{formatINR(course.price)}</span>
                       </div>
 
                       {isEnrolled ? (
                         <Link
                           href="/your-courses"
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#1B4332] bg-white px-5 py-2.5 text-sm font-semibold text-[#1B4332] transition-colors duration-200 hover:bg-[#F5F1EB]"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#1B4332] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1B4332] transition-colors duration-200 hover:bg-[#F5F1EB]"
                         >
-                          Open Your Courses
-                          <ArrowRight className="h-4 w-4" />
+                          Open Courses
+                          <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handleEnrollClick(course)}
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#1B4332] px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#143326]"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1B4332] px-4 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#143326]"
                         >
                           Enroll Now
-                          <ArrowRight className="h-4 w-4" />
+                          <ArrowRight className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
@@ -527,7 +549,7 @@ export function LandingPageClient({
             <div className="flex flex-col justify-between gap-6 rounded-3xl border border-[#E5E0D8] bg-white p-6 sm:flex-row sm:items-center sm:p-8">
               <div className="space-y-2">
                 <h2 className="text-3xl font-bold tracking-tight text-[#1F2933] sm:text-4xl">
-                  Customer Reviews &amp; Ratings
+                  {sections.reviews_title}
                 </h2>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-1">
@@ -756,7 +778,7 @@ export function LandingPageClient({
           {/* Dynamic Editable FAQ Accordion */}
           <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:items-start">
             <h2 className="text-2xl font-bold tracking-tight text-[#1F2933] sm:text-3xl">
-              Frequently Asked Questions
+              {sections.faqs_title}
             </h2>
 
             {faqs.length === 0 ? (
@@ -804,6 +826,7 @@ export function LandingPageClient({
         course={selectedCourse}
         userId={userId}
         whatsappNumber={whatsappNumber}
+        whatsappWorkshopMessage={siteSettings.whatsapp_workshop_message}
         onClose={() => setSelectedCourse(null)}
         onEnrolled={(courseId) =>
           setEnrolledIds((prev) =>

@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkshopCountdown } from "@/components/WorkshopCountdown";
 import { formatINR } from "@/components/WorkshopEnrollModal";
 import { normalizePlatforms } from "@/lib/normalizers";
 import {
@@ -17,6 +18,7 @@ import {
   BookOpen,
   Briefcase,
   CheckCircle2,
+  Clock,
   CreditCard,
   Edit3,
   FileText,
@@ -24,6 +26,7 @@ import {
   HelpCircle,
   ImagePlus,
   IndianRupee,
+  LayoutGrid,
   Loader2,
   MessageSquare,
   Plus,
@@ -55,6 +58,7 @@ type AdminTab =
   | "results"
   | "reviews"
   | "faqs"
+  | "home"
   | "settings"
   | "legal"
   | "enrollments";
@@ -82,6 +86,13 @@ interface CourseFormState {
   display_order: number;
   image_url: string;
   is_active: boolean;
+  countdown_enabled: boolean;
+  countdown_target: string | null;
+  countdown_show_days: boolean;
+  countdown_show_hours: boolean;
+  countdown_show_minutes: boolean;
+  countdown_show_seconds: boolean;
+  countdown_label: string;
 }
 
 interface ResultFormState {
@@ -122,6 +133,13 @@ const EMPTY_COURSE_FORM: CourseFormState = {
   display_order: 0,
   image_url: "",
   is_active: true,
+  countdown_enabled: false,
+  countdown_target: null,
+  countdown_show_days: true,
+  countdown_show_hours: true,
+  countdown_show_minutes: true,
+  countdown_show_seconds: true,
+  countdown_label: "left to start",
 };
 
 const EMPTY_RESULT_FORM: ResultFormState = {
@@ -149,6 +167,23 @@ function formatDate(dateString: string): string {
   } catch {
     return dateString;
   }
+}
+
+function isoToLocalDatetimeInput(isoString: string | null | undefined): string {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+    date.getDate()
+  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function localDatetimeInputToIso(localValue: string): string | null {
+  if (!localValue.trim()) return null;
+  const date = new Date(localValue);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString();
 }
 
 export function AdminDashboard({
@@ -201,6 +236,10 @@ export function AdminDashboard({
     useState<SiteSettings>(initialSettings);
   const [savingSettings, setSavingSettings] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingHeroImage, setUploadingHeroImage] = useState(false);
+  const [uploadingBannerKey, setUploadingBannerKey] = useState<string | null>(
+    null
+  );
 
   // Global status banner
   const [notice, setNotice] = useState<{
@@ -292,10 +331,7 @@ export function AdminDashboard({
     setSavingService(true);
 
     try {
-      const platforms = serviceForm.platformsText
-        .split(",")
-        .map((p) => p.trim())
-        .filter(Boolean);
+      const platforms = normalizePlatforms(serviceForm.platformsText);
 
       const sub_services = serviceForm.sub_services
         .map((s) => ({ title: s.title.trim(), detail: s.detail.trim() }))
@@ -422,6 +458,13 @@ export function AdminDashboard({
       display_order: course.display_order,
       image_url: course.image_url ?? "",
       is_active: course.is_active,
+      countdown_enabled: Boolean(course.countdown_enabled),
+      countdown_target: course.countdown_target ?? null,
+      countdown_show_days: course.countdown_show_days !== false,
+      countdown_show_hours: course.countdown_show_hours !== false,
+      countdown_show_minutes: course.countdown_show_minutes !== false,
+      countdown_show_seconds: course.countdown_show_seconds !== false,
+      countdown_label: course.countdown_label || "left to start",
     });
     setCourseFormOpen(true);
   };
@@ -462,6 +505,14 @@ export function AdminDashboard({
         display_order: Number(courseForm.display_order) || 0,
         image_url: courseForm.image_url.trim() || null,
         is_active: courseForm.is_active,
+        countdown_enabled: Boolean(courseForm.countdown_enabled),
+        countdown_target: courseForm.countdown_target,
+        countdown_show_days: courseForm.countdown_show_days,
+        countdown_show_hours: courseForm.countdown_show_hours,
+        countdown_show_minutes: courseForm.countdown_show_minutes,
+        countdown_show_seconds: courseForm.countdown_show_seconds,
+        countdown_label:
+          courseForm.countdown_label.trim() || "left to start",
       };
 
       const res = await fetch("/api/admin/courses", {
@@ -866,6 +917,62 @@ export function AdminDashboard({
     }
   };
 
+  const handleHeroImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setNotice(null);
+    setUploadingHeroImage(true);
+    try {
+      const url = await uploadImage(file, "brand");
+      if (url) {
+        setSettingsForm((p) => ({ ...p, hero_image_url: url }));
+        showSuccess("Hero image uploaded! Click Save Home Page to publish.");
+      }
+    } catch (err) {
+      showError(
+        err instanceof Error ? err.message : "Failed to upload hero image."
+      );
+    } finally {
+      setUploadingHeroImage(false);
+    }
+  };
+
+  const handleSectionBannerUpload = async (
+    key:
+      | "services_banner_image_url"
+      | "results_banner_image_url"
+      | "workshops_banner_image_url",
+    e: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setNotice(null);
+    setUploadingBannerKey(key);
+    try {
+      const url = await uploadImage(file, "brand");
+      if (url) {
+        setSettingsForm((p) => ({
+          ...p,
+          home_sections_content: {
+            ...p.home_sections_content,
+            [key]: url,
+          },
+        }));
+        showSuccess(
+          "Section banner uploaded! Click Save Home Page to publish."
+        );
+      }
+    } catch (err) {
+      showError(
+        err instanceof Error
+          ? err.message
+          : "Failed to upload section banner image."
+      );
+    } finally {
+      setUploadingBannerKey(null);
+    }
+  };
+
   const handleSaveSettings = async (e: FormEvent) => {
     e.preventDefault();
     setNotice(null);
@@ -910,10 +1017,35 @@ export function AdminDashboard({
     { id: "results", label: "Our Results", icon: Trophy },
     { id: "reviews", label: "Reviews", icon: MessageSquare },
     { id: "faqs", label: "FAQs", icon: HelpCircle },
+    { id: "home", label: "Home Page", icon: LayoutGrid },
     { id: "settings", label: "Site Settings", icon: Settings },
     { id: "legal", label: "Pages & Legal", icon: FileText },
     { id: "enrollments", label: "Enrollments", icon: CreditCard },
   ];
+
+  const toggleCourseCountdownUnit = (
+    key:
+      | "countdown_show_days"
+      | "countdown_show_hours"
+      | "countdown_show_minutes"
+      | "countdown_show_seconds"
+  ) => {
+    setCourseForm((p) => {
+      const currentVal = Boolean(p[key]);
+      const enabledCount = [
+        p.countdown_show_days,
+        p.countdown_show_hours,
+        p.countdown_show_minutes,
+        p.countdown_show_seconds,
+      ].filter(Boolean).length;
+
+      if (currentVal && enabledCount <= 1) {
+        return p;
+      }
+
+      return { ...p, [key]: !currentVal };
+    });
+  };
 
   return (
     <div>
@@ -1605,6 +1737,158 @@ export function AdminDashboard({
                       )}
                     </div>
 
+                    {/* Per-Workshop Countdown Timer Controls */}
+                    <div className="sm:col-span-2 space-y-4 rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-2.5">
+                          <Clock className="h-4 w-4 text-[#1B4332]" />
+                          <div>
+                            <p className="text-sm font-semibold text-[#1F2933]">
+                              Countdown Timer
+                            </p>
+                            <p className="text-xs text-[#52606D]">
+                              Show a live badge on this workshop&apos;s card
+                              thumbnail.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={Boolean(courseForm.countdown_enabled)}
+                          aria-label="Show Countdown on Card"
+                          onClick={() =>
+                            setCourseForm((p) => ({
+                              ...p,
+                              countdown_enabled: !p.countdown_enabled,
+                            }))
+                          }
+                          className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
+                            courseForm.countdown_enabled
+                              ? "bg-[#1B4332]"
+                              : "bg-[#D9D4CC]"
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ${
+                              courseForm.countdown_enabled
+                                ? "translate-x-6"
+                                : "translate-x-1"
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="course-countdown-target"
+                            className="block text-xs font-medium text-[#1F2933]"
+                          >
+                            Workshop Start Date &amp; Time
+                          </label>
+                          <input
+                            id="course-countdown-target"
+                            type="datetime-local"
+                            value={isoToLocalDatetimeInput(
+                              courseForm.countdown_target
+                            )}
+                            onChange={(e) =>
+                              setCourseForm((p) => ({
+                                ...p,
+                                countdown_target: localDatetimeInputToIso(
+                                  e.target.value
+                                ),
+                              }))
+                            }
+                            className="w-full rounded-xl border border-[#D9D4CC] bg-white px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="course-countdown-label"
+                            className="block text-xs font-medium text-[#1F2933]"
+                          >
+                            Label Text
+                          </label>
+                          <input
+                            id="course-countdown-label"
+                            type="text"
+                            value={courseForm.countdown_label}
+                            onChange={(e) =>
+                              setCourseForm((p) => ({
+                                ...p,
+                                countdown_label: e.target.value,
+                              }))
+                            }
+                            placeholder="left to start"
+                            className="w-full rounded-xl border border-[#D9D4CC] bg-white px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium text-[#1F2933]">
+                          Visible Units (at least 1 unit required)
+                        </p>
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                          {(
+                            [
+                              { key: "countdown_show_days", label: "Days (d)" },
+                              { key: "countdown_show_hours", label: "Hours (h)" },
+                              {
+                                key: "countdown_show_minutes",
+                                label: "Minutes (m)",
+                              },
+                              {
+                                key: "countdown_show_seconds",
+                                label: "Seconds (sec)",
+                              },
+                            ] as const
+                          ).map((unit) => {
+                            const checked = Boolean(courseForm[unit.key]);
+                            return (
+                              <label
+                                key={unit.key}
+                                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
+                                  checked
+                                    ? "border-[#1B4332] bg-[#F5F1EB] text-[#1B4332]"
+                                    : "border-[#D9D4CC] bg-white text-[#52606D]"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    toggleCourseCountdownUnit(unit.key)
+                                  }
+                                  className="h-4 w-4 cursor-pointer accent-[#1B4332]"
+                                />
+                                <span>{unit.label}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E0D8] pt-3">
+                        <span className="text-xs font-semibold text-[#52606D]">
+                          Thumbnail Badge Preview:
+                        </span>
+                        <WorkshopCountdown
+                          enabled={courseForm.countdown_enabled}
+                          targetDate={courseForm.countdown_target}
+                          showDays={courseForm.countdown_show_days}
+                          showHours={courseForm.countdown_show_hours}
+                          showMinutes={courseForm.countdown_show_minutes}
+                          showSeconds={courseForm.countdown_show_seconds}
+                          label={courseForm.countdown_label}
+                          variant="preview"
+                        />
+                      </div>
+                    </div>
+
                     <div className="sm:col-span-2">
                       <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#1F2933]">
                         <input
@@ -1682,6 +1966,12 @@ export function AdminDashboard({
                             <IndianRupee className="h-3 w-3" />
                             {formatINR(course.price)}
                           </span>
+                          {course.countdown_enabled && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F1EB] px-2.5 py-0.5 text-[10px] font-semibold text-[#1B4332]">
+                              <Clock className="h-3 w-3" />
+                              Countdown ON
+                            </span>
+                          )}
                         </div>
                         <p className="line-clamp-1 text-xs text-[#52606D]">
                           {course.description}
@@ -2423,11 +2713,10 @@ export function AdminDashboard({
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[#1F2933]">
-                    Instagram URL
+                    Instagram URL (optional)
                   </label>
                   <input
-                    type="url"
-                    required
+                    type="text"
                     value={settingsForm.instagram_url}
                     onChange={(e) =>
                       setSettingsForm((p) => ({
@@ -2435,17 +2724,17 @@ export function AdminDashboard({
                         instagram_url: e.target.value,
                       }))
                     }
+                    placeholder="Leave blank to hide in footer"
                     className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[#1F2933]">
-                    YouTube URL
+                    YouTube URL (optional)
                   </label>
                   <input
-                    type="url"
-                    required
+                    type="text"
                     value={settingsForm.youtube_url}
                     onChange={(e) =>
                       setSettingsForm((p) => ({
@@ -2453,16 +2742,17 @@ export function AdminDashboard({
                         youtube_url: e.target.value,
                       }))
                     }
+                    placeholder="Leave blank to hide in footer"
                     className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
                   />
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
                   <label className="block text-xs font-medium text-[#1F2933]">
-                    Facebook URL
+                    Facebook URL (optional)
                   </label>
                   <input
-                    type="url"
+                    type="text"
                     value={settingsForm.facebook_url}
                     onChange={(e) =>
                       setSettingsForm((p) => ({
@@ -2470,9 +2760,79 @@ export function AdminDashboard({
                         facebook_url: e.target.value,
                       }))
                     }
-                    placeholder="https://facebook.com/sellorsphere"
+                    placeholder="Leave blank to hide in footer"
                     className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
                   />
+                </div>
+
+                {/* WhatsApp Automated Messages */}
+                <div className="sm:col-span-2 space-y-4 border-t border-[#E5E0D8] pt-5">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#1F2933]">
+                      WhatsApp Automated Messages
+                    </h3>
+                    <p className="text-xs text-[#52606D]">
+                      Customize pre-filled messages opened when visitors tap
+                      WhatsApp buttons across the site.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Default Floating WhatsApp Message
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={settingsForm.whatsapp_default_message}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          whatsapp_default_message: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Service Enquiry Message
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={settingsForm.whatsapp_service_message}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          whatsapp_service_message: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                    <p className="text-[11px] text-[#52606D]">
+                      Optional placeholders: {"{service}"} and {"{price}"}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Workshop Enquiry Message
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={settingsForm.whatsapp_workshop_message}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          whatsapp_workshop_message: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                    <p className="text-[11px] text-[#52606D]">
+                      Optional placeholders: {"{workshop}"} and {"{price}"}
+                    </p>
+                  </div>
                 </div>
 
                 {/* Global Show Service Prices Toggle */}
@@ -2623,6 +2983,529 @@ export function AdminDashboard({
                     <>
                       <Save className="h-4 w-4" />
                       Save Site Settings
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* TAB: HOME PAGE CONTENT */}
+          {activeTab === "home" && (
+            <form
+              onSubmit={handleSaveSettings}
+              className="mx-auto max-w-4xl space-y-8 rounded-3xl border border-[#E5E0D8] bg-white p-6 sm:p-8"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E0D8] pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#1F2933]">
+                    Home Page Content &amp; Images
+                  </h2>
+                  <p className="mt-1 text-xs text-[#52606D]">
+                    Edit your hero text, button labels, hero photo, and section
+                    headings shown on the Home page.
+                  </p>
+                </div>
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cursor-pointer rounded-full bg-[#F5F1EB] px-3.5 py-1.5 text-xs font-semibold text-[#1B4332] hover:underline"
+                >
+                  Preview Home Page
+                </a>
+              </div>
+
+              {/* 1. Hero Banner Content */}
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold text-[#1F2933]">
+                  Hero Banner
+                </h3>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Main Hero Heading Text
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.hero_title}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          hero_title: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Main Hero Heading Size — Desktop (px)
+                    </label>
+                    <input
+                      type="number"
+                      min={16}
+                      max={120}
+                      value={settingsForm.hero_title_size_desktop}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          hero_title_size_desktop: Number(e.target.value) || 56,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Main Hero Heading Size — Mobile (px)
+                    </label>
+                    <input
+                      type="number"
+                      min={14}
+                      max={80}
+                      value={settingsForm.hero_title_size_mobile}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          hero_title_size_mobile: Number(e.target.value) || 34,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Hero Subheading
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={settingsForm.hero_subtitle}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          hero_subtitle: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Primary Button Text
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.hero_primary_cta_text}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          hero_primary_cta_text: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Secondary Button Text
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.hero_secondary_cta_text}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          hero_secondary_cta_text: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Tertiary Button Text
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.hero_tertiary_cta_text}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          hero_tertiary_cta_text: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-2 sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Hero Image (Upload or Paste URL)
+                    </label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {settingsForm.hero_image_url && (
+                        <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-[#E5E0D8] bg-[#F5F1EB]">
+                          <Image
+                            src={settingsForm.hero_image_url}
+                            alt="Hero preview"
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                      )}
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1B4332] bg-[#F5F1EB] px-3.5 py-2.5 text-xs font-semibold text-[#1B4332] transition-colors hover:bg-[#1B4332] hover:text-white">
+                        {uploadingHeroImage ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <ImagePlus className="h-4 w-4" />
+                            Upload Hero Image
+                          </>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleHeroImageUpload}
+                          disabled={uploadingHeroImage}
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={settingsForm.hero_image_url}
+                        onChange={(e) =>
+                          setSettingsForm((p) => ({
+                            ...p,
+                            hero_image_url: e.target.value,
+                          }))
+                        }
+                        placeholder="https://..."
+                        className="min-w-[220px] flex-1 rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Section Headings & Optional Banners */}
+              <div className="space-y-4 border-t border-[#E5E0D8] pt-6">
+                <div>
+                  <h3 className="text-sm font-bold text-[#1F2933]">
+                    Section Headings &amp; Optional Banners
+                  </h3>
+                  <p className="text-xs text-[#52606D]">
+                    Customize section titles, subtitles, and optional section
+                    banner images on the Home screen.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Services Section Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.home_sections_content.services_title}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          home_sections_content: {
+                            ...p.home_sections_content,
+                            services_title: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Services Section Subheading
+                    </label>
+                    <input
+                      type="text"
+                      value={
+                        settingsForm.home_sections_content.services_subtitle
+                      }
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          home_sections_content: {
+                            ...p.home_sections_content,
+                            services_subtitle: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Optional Services Banner Image URL
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1B4332] bg-[#F5F1EB] px-3 py-2 text-xs font-semibold text-[#1B4332] hover:bg-[#1B4332] hover:text-white">
+                        {uploadingBannerKey === "services_banner_image_url" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-3.5 w-3.5" />
+                        )}
+                        Upload
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleSectionBannerUpload(
+                              "services_banner_image_url",
+                              e
+                            )
+                          }
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={
+                          settingsForm.home_sections_content
+                            .services_banner_image_url
+                        }
+                        onChange={(e) =>
+                          setSettingsForm((p) => ({
+                            ...p,
+                            home_sections_content: {
+                              ...p.home_sections_content,
+                              services_banner_image_url: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="Optional image URL"
+                        className="min-w-[200px] flex-1 rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Results Section Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.home_sections_content.results_title}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          home_sections_content: {
+                            ...p.home_sections_content,
+                            results_title: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Results Section Subheading
+                    </label>
+                    <input
+                      type="text"
+                      value={
+                        settingsForm.home_sections_content.results_subtitle
+                      }
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          home_sections_content: {
+                            ...p.home_sections_content,
+                            results_subtitle: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Optional Results Banner Image URL
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1B4332] bg-[#F5F1EB] px-3 py-2 text-xs font-semibold text-[#1B4332] hover:bg-[#1B4332] hover:text-white">
+                        {uploadingBannerKey === "results_banner_image_url" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-3.5 w-3.5" />
+                        )}
+                        Upload
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleSectionBannerUpload(
+                              "results_banner_image_url",
+                              e
+                            )
+                          }
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={
+                          settingsForm.home_sections_content
+                            .results_banner_image_url
+                        }
+                        onChange={(e) =>
+                          setSettingsForm((p) => ({
+                            ...p,
+                            home_sections_content: {
+                              ...p.home_sections_content,
+                              results_banner_image_url: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="Optional image URL"
+                        className="min-w-[200px] flex-1 rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Featured Workshops Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.home_sections_content.workshops_title}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          home_sections_content: {
+                            ...p.home_sections_content,
+                            workshops_title: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Customer Reviews Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.home_sections_content.reviews_title}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          home_sections_content: {
+                            ...p.home_sections_content,
+                            reviews_title: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      Optional Workshops Banner Image URL
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1B4332] bg-[#F5F1EB] px-3 py-2 text-xs font-semibold text-[#1B4332] hover:bg-[#1B4332] hover:text-white">
+                        {uploadingBannerKey === "workshops_banner_image_url" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-3.5 w-3.5" />
+                        )}
+                        Upload
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleSectionBannerUpload(
+                              "workshops_banner_image_url",
+                              e
+                            )
+                          }
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={
+                          settingsForm.home_sections_content
+                            .workshops_banner_image_url
+                        }
+                        onChange={(e) =>
+                          setSettingsForm((p) => ({
+                            ...p,
+                            home_sections_content: {
+                              ...p.home_sections_content,
+                              workshops_banner_image_url: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="Optional image URL"
+                        className="min-w-[200px] flex-1 rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#1F2933]">
+                      FAQ Section Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.home_sections_content.faqs_title}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          home_sections_content: {
+                            ...p.home_sections_content,
+                            faqs_title: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end border-t border-[#E5E0D8] pt-4">
+                <button
+                  type="submit"
+                  disabled={savingSettings}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#1B4332] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#143326] disabled:opacity-60"
+                >
+                  {savingSettings ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Saving Home Page...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      Save Home Page
                     </>
                   )}
                 </button>

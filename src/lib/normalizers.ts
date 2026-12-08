@@ -2,6 +2,7 @@ import {
   Course,
   FaqItem,
   HeroStatItem,
+  HomeSectionsContent,
   ResultItem,
   ReviewItem,
   Service,
@@ -17,27 +18,72 @@ export const FALLBACK_COURSE_IMAGE =
 export const FALLBACK_RESULT_IMAGE =
   "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=80";
 
-export function normalizePlatforms(platforms: unknown): string[] {
-  if (Array.isArray(platforms)) {
-    return platforms.map((item) => String(item).trim()).filter(Boolean);
+function extractPlatformTokens(value: unknown): string[] {
+  if (value === null || value === undefined) return [];
+
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => extractPlatformTokens(item));
   }
 
-  if (typeof platforms === "string") {
-    const trimmed = platforms.trim();
+  if (typeof value === "string") {
+    const trimmed = value.trim();
     if (!trimmed) return [];
 
-    const cleaned =
-      trimmed.startsWith("{") && trimmed.endsWith("}")
-        ? trimmed.slice(1, -1)
-        : trimmed;
+    // Handle JSON array strings such as '["Amazon","Flipkart"]' or '["[]"]' or '[]'
+    if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return extractPlatformTokens(parsed);
+      } catch {
+        const inner = trimmed.slice(1, -1).trim();
+        if (!inner) return [];
+        return extractPlatformTokens(inner);
+      }
+    }
 
-    return cleaned
+    // Handle PostgreSQL array literals such as '{Amazon,"Flipkart India"}'
+    const withoutBraces =
+      trimmed.startsWith("{") && trimmed.endsWith("}")
+        ? trimmed.slice(1, -1).trim()
+        : trimmed;
+    if (!withoutBraces) return [];
+
+    return withoutBraces
       .split(",")
-      .map((item) => item.replace(/^"(.*)"$/, "$1").trim())
-      .filter(Boolean);
+      .map((part) =>
+        part
+          .trim()
+          .replace(/^["'\[\]{}]+|["'\[\]{}]+$/g, "")
+          .trim()
+      )
+      .filter((token) => {
+        if (!token) return false;
+        const lower = token.toLowerCase();
+        return (
+          token !== "[]" &&
+          token !== "{}" &&
+          lower !== "null" &&
+          lower !== "undefined"
+        );
+      });
   }
 
   return [];
+}
+
+export function normalizePlatforms(platforms: unknown): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const token of extractPlatformTokens(platforms)) {
+    const key = token.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(token);
+    }
+  }
+
+  return result;
 }
 
 export function normalizeSubServices(raw: unknown): SubServiceItem[] {
@@ -94,6 +140,34 @@ export function normalizeCourse(row: Record<string, unknown>): Course {
     display_order:
       typeof row.display_order === "number" ? row.display_order : 0,
     is_active: row.is_active !== false,
+    countdown_enabled: Boolean(row.countdown_enabled),
+    countdown_target:
+      typeof row.countdown_target === "string" && row.countdown_target.trim()
+        ? row.countdown_target.trim()
+        : null,
+    countdown_show_days:
+      row.countdown_show_days === undefined || row.countdown_show_days === null
+        ? true
+        : Boolean(row.countdown_show_days),
+    countdown_show_hours:
+      row.countdown_show_hours === undefined ||
+      row.countdown_show_hours === null
+        ? true
+        : Boolean(row.countdown_show_hours),
+    countdown_show_minutes:
+      row.countdown_show_minutes === undefined ||
+      row.countdown_show_minutes === null
+        ? true
+        : Boolean(row.countdown_show_minutes),
+    countdown_show_seconds:
+      row.countdown_show_seconds === undefined ||
+      row.countdown_show_seconds === null
+        ? true
+        : Boolean(row.countdown_show_seconds),
+    countdown_label:
+      typeof row.countdown_label === "string" && row.countdown_label.trim()
+        ? row.countdown_label.trim()
+        : "left to start",
     created_at: String(row.created_at ?? ""),
   };
 }
@@ -168,4 +242,58 @@ export function normalizeHeroStats(raw: unknown): HeroStatItem[] {
     .filter((item): item is HeroStatItem =>
       Boolean(item && (item.value || item.label))
     );
+}
+
+export function normalizePositiveInt(
+  raw: unknown,
+  fallback: number,
+  min = 1,
+  max = 200
+): number {
+  if (raw === null || raw === undefined || raw === "") return fallback;
+  const num = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(num) || num < min) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num)));
+}
+
+export function normalizeHomeSectionsContent(
+  raw: unknown,
+  defaults: HomeSectionsContent
+): HomeSectionsContent {
+  let source: unknown = raw;
+  if (typeof source === "string") {
+    try {
+      source = JSON.parse(source);
+    } catch {
+      source = null;
+    }
+  }
+
+  const record =
+    source && typeof source === "object" && !Array.isArray(source)
+      ? (source as Record<string, unknown>)
+      : {};
+
+  const pick = (key: keyof HomeSectionsContent): string => {
+    const val = record[key];
+    return typeof val === "string" && val.trim() ? val.trim() : defaults[key];
+  };
+
+  const pickOptionalUrl = (key: keyof HomeSectionsContent): string => {
+    const val = record[key];
+    return typeof val === "string" ? val.trim() : defaults[key];
+  };
+
+  return {
+    services_title: pick("services_title"),
+    services_subtitle: pick("services_subtitle"),
+    services_banner_image_url: pickOptionalUrl("services_banner_image_url"),
+    results_title: pick("results_title"),
+    results_subtitle: pick("results_subtitle"),
+    results_banner_image_url: pickOptionalUrl("results_banner_image_url"),
+    workshops_title: pick("workshops_title"),
+    workshops_banner_image_url: pickOptionalUrl("workshops_banner_image_url"),
+    reviews_title: pick("reviews_title"),
+    faqs_title: pick("faqs_title"),
+  };
 }

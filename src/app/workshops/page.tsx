@@ -23,6 +23,7 @@ async function WorkshopsContent() {
       isLoggedIn={viewer.isLoggedIn}
       userId={viewer.userId}
       whatsappNumber={siteSettings.whatsapp_number}
+      whatsappWorkshopMessage={siteSettings.whatsapp_workshop_message}
       isPreviewMode={isPreviewMode}
       errorMessage={errorMessage}
     />
