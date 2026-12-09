@@ -8,7 +8,6 @@ import {
   CreditCard,
   IndianRupee,
   Loader2,
-  MessageCircle,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -19,8 +18,6 @@ import { useState } from "react";
 interface WorkshopEnrollModalProps {
   course: Course | null;
   userId: string | null;
-  whatsappNumber: string;
-  whatsappWorkshopMessage?: string;
   onClose: () => void;
   onEnrolled: (courseId: string) => void;
 }
@@ -72,8 +69,6 @@ function loadRazorpayScript(): Promise<boolean> {
 export function WorkshopEnrollModal({
   course,
   userId,
-  whatsappNumber,
-  whatsappWorkshopMessage,
   onClose,
   onEnrolled,
 }: WorkshopEnrollModalProps) {
@@ -88,7 +83,6 @@ export function WorkshopEnrollModal({
   if (!course) return null;
 
   const razorpayConfigured = Boolean(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID);
-  const cleanWhatsapp = whatsappNumber.replace(/[^0-9]/g, "") || "918586950386";
 
   const handleRazorpayCheckout = async () => {
     if (!userId) {
@@ -324,8 +318,8 @@ export function WorkshopEnrollModal({
               </div>
             )}
 
-            <div className="space-y-2.5">
-              {razorpayConfigured && (
+            {razorpayConfigured && (
+              <div className="space-y-2.5">
                 <button
                   type="button"
                   onClick={handleRazorpayCheckout}
@@ -344,25 +338,8 @@ export function WorkshopEnrollModal({
                     </>
                   )}
                 </button>
-              )}
-
-              <a
-                href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
-                  (
-                    whatsappWorkshopMessage?.trim() ||
-                    'Hi SellorSphere! I want to enroll in "{workshop}" (₹{price}). Please share payment details.'
-                  )
-                    .replace(/\{workshop\}/g, course.title)
-                    .replace(/\{price\}/g, formatINR(course.price))
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D9D4CC] bg-white px-5 py-2.5 text-xs font-semibold text-[#1F2933] transition-colors hover:bg-[#F5F1EB]"
-              >
-                <MessageCircle className="h-4 w-4 text-[#1B4332]" />
-                Pay / Enquire on WhatsApp
-              </a>
-            </div>
+              </div>
+            )}
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#52606D]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#1B4332]" />

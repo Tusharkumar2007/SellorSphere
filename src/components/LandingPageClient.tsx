@@ -89,7 +89,6 @@ export function LandingPageClient({
   } | null>(null);
 
   const showServicePrices = siteSettings.show_service_prices;
-  const whatsappNumber = siteSettings.whatsapp_number;
   const sections = siteSettings.home_sections_content;
   const heroStats =
     Array.isArray(siteSettings.hero_stats) && siteSettings.hero_stats.length > 0
@@ -825,8 +824,6 @@ export function LandingPageClient({
       <WorkshopEnrollModal
         course={selectedCourse}
         userId={userId}
-        whatsappNumber={whatsappNumber}
-        whatsappWorkshopMessage={siteSettings.whatsapp_workshop_message}
         onClose={() => setSelectedCourse(null)}
         onEnrolled={(courseId) =>
           setEnrolledIds((prev) =>

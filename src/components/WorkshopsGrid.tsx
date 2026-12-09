@@ -23,7 +23,7 @@ interface WorkshopsGridProps {
   enrolledCourseIds: string[];
   isLoggedIn: boolean;
   userId: string | null;
-  whatsappNumber: string;
+  whatsappNumber?: string;
   whatsappWorkshopMessage?: string;
   isPreviewMode: boolean;
   errorMessage?: string;
@@ -34,8 +34,6 @@ export function WorkshopsGrid({
   enrolledCourseIds: initialEnrolledIds,
   isLoggedIn,
   userId,
-  whatsappNumber,
-  whatsappWorkshopMessage,
   isPreviewMode,
   errorMessage,
 }: WorkshopsGridProps) {
@@ -199,8 +197,6 @@ export function WorkshopsGrid({
       <WorkshopEnrollModal
         course={selectedCourse}
         userId={userId}
-        whatsappNumber={whatsappNumber}
-        whatsappWorkshopMessage={whatsappWorkshopMessage}
         onClose={() => setSelectedCourse(null)}
         onEnrolled={(courseId) =>
           setEnrolledIds((prev) =>

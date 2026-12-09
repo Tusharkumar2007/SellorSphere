@@ -12,9 +12,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const keyId =
-      process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    const keyId = (
+      process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
+      process.env.RAZORPAY_KEY_ID ||
+      ""
+    ).trim();
+    const keySecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
 
     if (!keyId || !keySecret) {
       return NextResponse.json(
@@ -114,15 +117,26 @@ export async function POST(request: Request) {
       courseTitle: course.title,
       keyId,
     });
-  } catch (err) {
-    return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Failed to create Razorpay order.",
-      },
-      { status: 500 }
-    );
+  } catch (err: unknown) {
+    const rzpErr = err as {
+      statusCode?: number;
+      error?: { description?: string; code?: string };
+    };
+    const description = rzpErr?.error?.description;
+    const status =
+      typeof rzpErr?.statusCode === "number" &&
+      rzpErr.statusCode >= 400 &&
+      rzpErr.statusCode < 600
+        ? rzpErr.statusCode
+        : 500;
+
+    const message =
+      err instanceof Error
+        ? err.message
+        : status === 401
+          ? "Razorpay authentication failed. Verify that NEXT_PUBLIC_RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env.local are a matching active pair (same Test/Live mode, no typos or extra spaces) and restart the server."
+          : description || "Failed to create Razorpay order.";
+
+    return NextResponse.json({ error: message }, { status });
   }
 }

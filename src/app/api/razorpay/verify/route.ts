@@ -13,7 +13,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
     if (!keySecret) {
       return NextResponse.json(
         { error: "RAZORPAY_KEY_SECRET is not configured." },
