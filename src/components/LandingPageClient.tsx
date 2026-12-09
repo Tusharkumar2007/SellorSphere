@@ -110,7 +110,7 @@ export function LandingPageClient({
     const schema: Record<string, unknown> = {
       "@context": "https://schema.org",
       "@type": "Organization",
-      name: siteSettings.brand_name || "SellorSphere",
+      name: siteSettings.brand_name || "Kivanto",
       email: siteSettings.contact_email,
       telephone: siteSettings.contact_phone,
       sameAs: [

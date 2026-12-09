@@ -1,5 +1,9 @@
 import { requireAdminAccess } from "@/lib/admin-auth";
-import { DEFAULT_SITE_SETTINGS, mapSiteSettingsRow } from "@/lib/data";
+import {
+  DEFAULT_SITE_SETTINGS,
+  fetchAdminSiteSettings,
+  mapSiteSettingsRow,
+} from "@/lib/data";
 import {
   normalizeHeroStats,
   normalizeHomeSectionsContent,
@@ -7,6 +11,20 @@ import {
 } from "@/lib/normalizers";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+
+export async function GET() {
+  const auth = await requireAdminAccess();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const { settings, error } = await fetchAdminSiteSettings(auth.db);
+  if (error) {
+    return NextResponse.json({ error }, { status: 500 });
+  }
+
+  return NextResponse.json({ settings });
+}
 
 function revalidateSitePaths() {
   revalidateTag("site-settings", { expire: 0 });
@@ -33,7 +51,7 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const payload = {
       brand_name:
-        String(body.brand_name ?? "SellorSphere").trim() || "SellorSphere",
+        String(body.brand_name ?? "Kivanto").trim() || "Kivanto",
       logo_url: String(body.logo_url ?? "").trim(),
       contact_email: String(body.contact_email ?? "").trim(),
       contact_phone: String(body.contact_phone ?? "").trim(),

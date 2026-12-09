@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getCachedSiteSettings();
-  const brand = settings.brand_name || "SellorSphere";
+  const brand = settings.brand_name || "Kivanto";
 
   return {
     title: `${brand} | Scale Your E-Commerce Brand Across India`,

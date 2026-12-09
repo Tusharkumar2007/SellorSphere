@@ -6,7 +6,7 @@ interface FloatingWhatsAppProps {
 }
 
 const FALLBACK_DEFAULT_MESSAGE =
-  "Hi SellorSphere! I would like to learn more about your e-commerce services and workshops.";
+  "Hi Kivanto! I would like to learn more about your e-commerce services and workshops.";
 
 export function FloatingWhatsApp({
   whatsappNumber,

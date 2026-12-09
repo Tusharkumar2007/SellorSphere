@@ -1,7 +1,22 @@
 import { requireAdminAccess } from "@/lib/admin-auth";
+import { fetchAdminReviews } from "@/lib/data";
 import { normalizeReview } from "@/lib/normalizers";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
+
+export async function GET() {
+  const auth = await requireAdminAccess();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const { reviews, error } = await fetchAdminReviews(auth.db);
+  if (error) {
+    return NextResponse.json({ error }, { status: 500 });
+  }
+
+  return NextResponse.json({ reviews });
+}
 
 function revalidateReviewPaths() {
   revalidatePath("/", "layout");

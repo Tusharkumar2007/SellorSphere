@@ -447,7 +447,7 @@ export function AppShell({
       {/* Top Navbar (Sticky, Pure White with Subtle Border) */}
       <header className="sticky top-0 z-30 border-b border-[#E5E0D8] bg-white">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-4 lg:px-8">
-          {/* Left: SellorSphere Brand Logo */}
+          {/* Left: Kivanto Brand Logo */}
           <div className="shrink-0 md:justify-self-start">
             <Link
               href="/"

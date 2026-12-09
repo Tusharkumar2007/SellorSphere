@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 interface WorkshopEnrollModalProps {
   course: Course | null;
@@ -74,11 +74,11 @@ export function WorkshopEnrollModal({
 }: WorkshopEnrollModalProps) {
   const router = useRouter();
   const [processing, setProcessing] = useState(false);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [enrollError, setEnrollError] = useState<string | null>(null);
   const [enrollSuccess, setEnrollSuccess] = useState(false);
-  const [redirectAccessLink, setRedirectAccessLink] = useState<string | null>(
-    null
-  );
+  const [redirectUrl, setRedirectUrl] = useState<string>("/workshops");
+  const verifyingRef = useRef(false);
 
   if (!course) return null;
 
@@ -128,16 +128,22 @@ export function WorkshopEnrollModal({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || "INR",
-        name: "SellorSphere",
+        name: "Kivanto",
         description: orderData.courseTitle || course.title,
         order_id: orderData.orderId,
         theme: { color: "#1B4332" },
         modal: {
           ondismiss: () => {
-            setProcessing(false);
+            if (!verifyingRef.current) {
+              setProcessing(false);
+            }
           },
         },
         handler: async (response: RazorpaySuccessResponse) => {
+          verifyingRef.current = true;
+          setVerifyingPayment(true);
+          setEnrollError(null);
+
           try {
             const verifyRes = await fetch("/api/razorpay/verify", {
               method: "POST",
@@ -152,7 +158,7 @@ export function WorkshopEnrollModal({
 
             const verifyData = (await verifyRes.json()) as {
               success?: boolean;
-              accessLink?: string | null;
+              redirectUrl?: string;
               error?: string;
             };
 
@@ -160,35 +166,34 @@ export function WorkshopEnrollModal({
               setEnrollError(
                 verifyData.error || "Payment verification failed."
               );
+              verifyingRef.current = false;
+              setVerifyingPayment(false);
               setProcessing(false);
               return;
             }
 
-            const targetLink =
-              typeof verifyData.accessLink === "string" &&
-              verifyData.accessLink.trim()
-                ? verifyData.accessLink.trim()
-                : null;
+            const targetRedirectUrl =
+              (typeof verifyData.redirectUrl === "string" &&
+                verifyData.redirectUrl.trim()) ||
+              "/workshops";
 
             onEnrolled(course.id);
-            setRedirectAccessLink(targetLink);
+            setRedirectUrl(targetRedirectUrl);
             setEnrollSuccess(true);
+            verifyingRef.current = false;
+            setVerifyingPayment(false);
             setProcessing(false);
             router.refresh();
 
-            if (targetLink) {
-              setTimeout(() => {
-                window.location.href = targetLink;
-              }, 900);
-            } else {
-              router.push("/your-courses");
-            }
+            window.location.assign(targetRedirectUrl);
           } catch (verifyErr) {
             setEnrollError(
               verifyErr instanceof Error
                 ? verifyErr.message
                 : "Unable to verify payment."
             );
+            verifyingRef.current = false;
+            setVerifyingPayment(false);
             setProcessing(false);
           }
         },
@@ -240,40 +245,56 @@ export function WorkshopEnrollModal({
           </button>
         </div>
 
-        {enrollSuccess ? (
-          <div className="mt-5 space-y-4">
+        {verifyingPayment ? (
+          <div className="mt-5 flex items-center gap-3 rounded-xl bg-[#F5F1EB] p-5 text-sm text-[#1F2933]">
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#1B4332]" />
+            <div>
+              <p className="font-semibold">
+                Verifying payment &amp; unlocking workshop...
+              </p>
+              <p className="mt-1 text-xs text-[#52606D]">
+                Please wait a moment while we confirm your enrollment.
+              </p>
+            </div>
+          </div>
+        ) : enrollSuccess ? (
+          <div className="mt-5 space-y-3">
             <div className="flex items-start gap-3 rounded-xl bg-[#F5F1EB] p-4 text-sm text-[#1F2933]">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1B4332]" />
               <div>
                 <p className="font-semibold">
-                  {redirectAccessLink
-                    ? "Payment Successful! Redirecting to your WhatsApp Class Group..."
-                    : "Payment Successful! Redirecting to Your Courses..."}
+                  {redirectUrl !== "/workshops"
+                    ? "Payment Successful! Redirecting to your WhatsApp Group..."
+                    : "Payment Successful! Redirecting to Workshops..."}
                 </p>
                 <p className="mt-1 text-xs text-[#52606D]">
-                  {redirectAccessLink
-                    ? "You can also access this group anytime inside Enrolled Courses."
-                    : "Your enrollment is now saved inside Enrolled Courses."}
+                  {redirectUrl !== "/workshops"
+                    ? "If your browser blocked the automatic redirect, tap below to join immediately."
+                    : "Your payment is confirmed."}
                 </p>
               </div>
             </div>
-            {redirectAccessLink ? (
+            {redirectUrl !== "/workshops" && (
               <a
-                href={redirectAccessLink}
+                href={redirectUrl}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1B4332] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#143326]"
               >
-                Join WhatsApp Class Group
+                Join WhatsApp Group Now
                 <ArrowRight className="h-4 w-4" />
               </a>
-            ) : (
-              <Link
-                href="/your-courses"
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1B4332] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#143326]"
-              >
-                Open Your Courses
-                <ArrowRight className="h-4 w-4" />
-              </Link>
             )}
+            <Link
+              href="/workshops"
+              onClick={onClose}
+              className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors ${
+                redirectUrl !== "/workshops"
+                  ? "border border-[#D9D4CC] bg-white text-[#1F2933] hover:bg-[#F5F1EB]"
+                  : "bg-[#1B4332] text-white hover:bg-[#143326]"
+              }`}
+            >
+              Back to Workshops
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         ) : (
           <div className="mt-5 space-y-4">

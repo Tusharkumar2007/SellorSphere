@@ -1,4 +1,5 @@
 import { requireAdminAccess } from "@/lib/admin-auth";
+import { fetchAdminServices } from "@/lib/data";
 import {
   normalizePlatforms,
   normalizeService,
@@ -6,6 +7,20 @@ import {
 } from "@/lib/normalizers";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
+
+export async function GET() {
+  const auth = await requireAdminAccess();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const { services, error } = await fetchAdminServices(auth.db);
+  if (error) {
+    return NextResponse.json({ error }, { status: 500 });
+  }
+
+  return NextResponse.json({ services });
+}
 
 function revalidateServicePaths(id?: string) {
   revalidatePath("/", "layout");

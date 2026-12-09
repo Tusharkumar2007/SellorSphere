@@ -4,7 +4,6 @@ import { WorkshopCountdown } from "@/components/WorkshopCountdown";
 import { formatINR } from "@/components/WorkshopEnrollModal";
 import { normalizePlatforms } from "@/lib/normalizers";
 import {
-  AdminEnrollmentRow,
   Course,
   FaqItem,
   ResultItem,
@@ -19,7 +18,6 @@ import {
   Briefcase,
   CheckCircle2,
   Clock,
-  CreditCard,
   Edit3,
   FileText,
   Globe,
@@ -30,6 +28,7 @@ import {
   Loader2,
   MessageSquare,
   Plus,
+  RefreshCw,
   Save,
   Settings,
   ShieldCheck,
@@ -40,7 +39,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ChangeEvent, FormEvent, useState } from "react";
+import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from "react";
 
 interface AdminDashboardProps {
   initialServices: Service[];
@@ -49,7 +48,7 @@ interface AdminDashboardProps {
   initialReviews: ReviewItem[];
   initialFaqs: FaqItem[];
   initialSettings: SiteSettings;
-  initialEnrollments: AdminEnrollmentRow[];
+  initialErrors?: string[];
 }
 
 type AdminTab =
@@ -60,8 +59,7 @@ type AdminTab =
   | "faqs"
   | "home"
   | "settings"
-  | "legal"
-  | "enrollments";
+  | "legal";
 
 interface ServiceFormState {
   id?: string;
@@ -193,10 +191,12 @@ export function AdminDashboard({
   initialReviews,
   initialFaqs,
   initialSettings,
-  initialEnrollments,
+  initialErrors = [],
 }: AdminDashboardProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("services");
+  const [loadErrors, setLoadErrors] = useState<string[]>(initialErrors);
+  const [refreshingData, setRefreshingData] = useState(false);
 
   // Services state
   const [services, setServices] = useState<Service[]>(initialServices);
@@ -240,6 +240,136 @@ export function AdminDashboard({
   const [uploadingBannerKey, setUploadingBannerKey] = useState<string | null>(
     null
   );
+
+  const fetchAdminEndpoint = async <T,>(
+    url: string,
+    label: string
+  ): Promise<{ ok: true; data: T } | { ok: false; error: string }> => {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      const data = (await res.json()) as T & { error?: string };
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `${label} (${url}): ${data?.error || `HTTP ${res.status}`}`,
+        };
+      }
+      return {
+        ok: true,
+        data,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: `${label} (${url}): ${
+          err instanceof Error ? err.message : "Network request failed."
+        }`,
+      };
+    }
+  };
+
+  const fetchAllAdminSnapshot = useCallback(async () => {
+    const errors: string[] = [];
+
+    const [
+      servicesRes,
+      coursesRes,
+      resultsRes,
+      reviewsRes,
+      faqsRes,
+      settingsRes,
+    ] = await Promise.all([
+      fetchAdminEndpoint<{ services?: Service[] }>(
+        "/api/admin/services",
+        "Services"
+      ),
+      fetchAdminEndpoint<{ courses?: Course[] }>(
+        "/api/admin/courses",
+        "Workshops & Courses"
+      ),
+      fetchAdminEndpoint<{ results?: ResultItem[] }>(
+        "/api/admin/results",
+        "Our Results"
+      ),
+      fetchAdminEndpoint<{ reviews?: ReviewItem[] }>(
+        "/api/admin/reviews",
+        "Reviews"
+      ),
+      fetchAdminEndpoint<{ faqs?: FaqItem[] }>("/api/admin/faqs", "FAQs"),
+      fetchAdminEndpoint<{ settings?: SiteSettings }>(
+        "/api/admin/settings",
+        "Site Settings"
+      ),
+    ]);
+
+    if (!servicesRes.ok) errors.push(servicesRes.error);
+    if (!coursesRes.ok) errors.push(coursesRes.error);
+    if (!resultsRes.ok) errors.push(resultsRes.error);
+    if (!reviewsRes.ok) errors.push(reviewsRes.error);
+    if (!faqsRes.ok) errors.push(faqsRes.error);
+    if (!settingsRes.ok) errors.push(settingsRes.error);
+
+    return {
+      services:
+        servicesRes.ok && Array.isArray(servicesRes.data.services)
+          ? servicesRes.data.services
+          : null,
+      courses:
+        coursesRes.ok && Array.isArray(coursesRes.data.courses)
+          ? coursesRes.data.courses
+          : null,
+      results:
+        resultsRes.ok && Array.isArray(resultsRes.data.results)
+          ? resultsRes.data.results
+          : null,
+      reviews:
+        reviewsRes.ok && Array.isArray(reviewsRes.data.reviews)
+          ? reviewsRes.data.reviews
+          : null,
+      faqs:
+        faqsRes.ok && Array.isArray(faqsRes.data.faqs)
+          ? faqsRes.data.faqs
+          : null,
+      settings:
+        settingsRes.ok && settingsRes.data.settings
+          ? settingsRes.data.settings
+          : null,
+      errors,
+    };
+  }, []);
+
+  const refreshAdminData = useCallback(async () => {
+    setRefreshingData(true);
+    try {
+      const snapshot = await fetchAllAdminSnapshot();
+      if (snapshot.services) setServices(snapshot.services);
+      if (snapshot.courses) setCourses(snapshot.courses);
+      if (snapshot.results) setResults(snapshot.results);
+      if (snapshot.reviews) setReviews(snapshot.reviews);
+      if (snapshot.faqs) setFaqs(snapshot.faqs);
+      if (snapshot.settings) setSettingsForm(snapshot.settings);
+      setLoadErrors(snapshot.errors);
+    } finally {
+      setRefreshingData(false);
+    }
+  }, [fetchAllAdminSnapshot]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchAllAdminSnapshot().then((snapshot) => {
+      if (!active) return;
+      if (snapshot.services) setServices(snapshot.services);
+      if (snapshot.courses) setCourses(snapshot.courses);
+      if (snapshot.results) setResults(snapshot.results);
+      if (snapshot.reviews) setReviews(snapshot.reviews);
+      if (snapshot.faqs) setFaqs(snapshot.faqs);
+      if (snapshot.settings) setSettingsForm(snapshot.settings);
+      setLoadErrors(snapshot.errors);
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchAllAdminSnapshot]);
 
   // Global status banner
   const [notice, setNotice] = useState<{
@@ -1006,11 +1136,6 @@ export function AdminDashboard({
     }
   };
 
-  const totalRevenue = initialEnrollments.reduce(
-    (sum, item) => sum + (item.amount_paid || 0),
-    0
-  );
-
   const tabs: { id: AdminTab; label: string; icon: typeof Briefcase }[] = [
     { id: "services", label: "Services", icon: Briefcase },
     { id: "courses", label: "Workshops & Courses", icon: BookOpen },
@@ -1020,7 +1145,6 @@ export function AdminDashboard({
     { id: "home", label: "Home Page", icon: LayoutGrid },
     { id: "settings", label: "Site Settings", icon: Settings },
     { id: "legal", label: "Pages & Legal", icon: FileText },
-    { id: "enrollments", label: "Enrollments", icon: CreditCard },
   ];
 
   const toggleCourseCountdownUnit = (
@@ -1059,9 +1183,22 @@ export function AdminDashboard({
                 Protected Admin Portal
               </div>
               <h1 className="text-3xl font-bold tracking-tight text-[#1F2933]">
-                {settingsForm.brand_name || "SellorSphere"} Admin Console
+                {settingsForm.brand_name || "Kivanto"} Admin Console
               </h1>
             </div>
+            <button
+              type="button"
+              onClick={() => void refreshAdminData()}
+              disabled={refreshingData}
+              className="inline-flex cursor-pointer items-center gap-2 self-start rounded-full border border-[#D9D4CC] bg-white px-4 py-2 text-xs font-semibold text-[#1F2933] transition-colors hover:bg-[#F5F1EB] disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 text-[#1B4332] ${
+                  refreshingData ? "animate-spin" : ""
+                }`}
+              />
+              {refreshingData ? "Refreshing..." : "Refresh Data"}
+            </button>
           </div>
 
           {/* Admin Navigation Tabs */}
@@ -1095,6 +1232,37 @@ export function AdminDashboard({
       {/* Main Admin Workspace — Warm Beige */}
       <section className="bg-[#F5F1EB] py-10">
         <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+          {loadErrors.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-red-300 bg-red-50 px-5 py-4 text-xs text-red-800"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  <div className="space-y-1.5">
+                    <p className="font-semibold text-red-900">
+                      Failed to load some admin data from Supabase:
+                    </p>
+                    <ul className="list-disc space-y-1 pl-4 text-red-700">
+                      {loadErrors.map((errMsg, idx) => (
+                        <li key={`${idx}-${errMsg}`}>{errMsg}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void refreshAdminData()}
+                  disabled={refreshingData}
+                  className="shrink-0 cursor-pointer rounded-full border border-red-300 bg-white px-3 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
+          )}
+
           {notice && (
             <div
               className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-medium ${
@@ -2421,7 +2589,7 @@ export function AdminDashboard({
                             question: e.target.value,
                           }))
                         }
-                        placeholder="Which Indian marketplaces does SellorSphere support?"
+                        placeholder="Which Indian marketplaces does Kivanto support?"
                         className="w-full rounded-xl border border-[#D9D4CC] px-3.5 py-2.5 text-sm text-[#1F2933] focus:border-[#1B4332] focus:outline-none"
                       />
                     </div>
@@ -3718,95 +3886,6 @@ export function AdminDashboard({
                 </button>
               </div>
             </form>
-          )}
-
-          {/* TAB 7: ENROLLMENTS & PAYMENTS */}
-          {activeTab === "enrollments" && (
-            <div className="space-y-6">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-[#E5E0D8] bg-white p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#52606D]">
-                    Total Enrollments
-                  </p>
-                  <p className="mt-1 text-3xl font-bold text-[#1B4332]">
-                    {initialEnrollments.length}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[#E5E0D8] bg-white p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#52606D]">
-                    Total Revenue
-                  </p>
-                  <p className="mt-1 inline-flex items-center text-3xl font-bold text-[#1B4332]">
-                    <IndianRupee className="h-6 w-6" />
-                    {formatINR(totalRevenue)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-3xl border border-[#E5E0D8] bg-white p-6">
-                <h2 className="mb-4 text-lg font-bold text-[#1F2933]">
-                  Student Enrollments &amp; Payments
-                </h2>
-
-                {initialEnrollments.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-[#52606D]">
-                    No enrollments recorded yet.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                      <thead>
-                        <tr className="border-b border-[#E5E0D8] text-xs uppercase tracking-wider text-[#52606D]">
-                          <th className="pb-3 pr-4 font-semibold">Student</th>
-                          <th className="pb-3 px-4 font-semibold">Email</th>
-                          <th className="pb-3 px-4 font-semibold">Course</th>
-                          <th className="pb-3 px-4 font-semibold">Amount</th>
-                          <th className="pb-3 px-4 font-semibold">
-                            Payment ID
-                          </th>
-                          <th className="pb-3 px-4 font-semibold">Status</th>
-                          <th className="pb-3 pl-4 text-right font-semibold">
-                            Date
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#E5E0D8]">
-                        {initialEnrollments.map((row) => (
-                          <tr key={row.id}>
-                            <td className="py-3.5 pr-4 font-semibold text-[#1F2933]">
-                              {row.student_name}
-                            </td>
-                            <td className="py-3.5 px-4 text-xs text-[#52606D]">
-                              {row.student_email}
-                            </td>
-                            <td className="py-3.5 px-4 text-xs font-medium text-[#1F2933]">
-                              {row.course_title}
-                            </td>
-                            <td className="py-3.5 px-4 font-semibold text-[#1F2933]">
-                              <span className="inline-flex items-center">
-                                <IndianRupee className="h-3.5 w-3.5 text-[#1B4332]" />
-                                {formatINR(row.amount_paid)}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 font-mono text-xs text-[#52606D]">
-                              {row.payment_reference || row.id.slice(0, 8)}
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <span className="inline-flex rounded-full bg-[#1B4332] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-white">
-                                {row.payment_status}
-                              </span>
-                            </td>
-                            <td className="py-3.5 pl-4 text-right text-xs text-[#52606D]">
-                              {formatDate(row.enrolled_at)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            </div>
           )}
         </div>
       </section>

@@ -110,7 +110,7 @@ export function ResetPasswordCard({ code }: ResetPasswordCardProps) {
                 Set New Password
               </h1>
               <p className="mt-1 text-xs text-[#52606D]">
-                Enter a new password for your SellorSphere account
+                Enter a new password for your Kivanto account
               </p>
             </div>
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F1EB] text-[#1B4332]">

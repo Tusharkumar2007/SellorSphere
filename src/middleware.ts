@@ -72,7 +72,13 @@ export async function middleware(request: NextRequest) {
       typeof user.app_metadata?.role === "string"
         ? user.app_metadata.role
         : undefined;
-    const role = profileRow?.role ?? appRole;
+    const configuredAdminEmail = (process.env.ADMIN_EMAIL || "")
+      .trim()
+      .toLowerCase();
+    const matchesAdminEmail =
+      Boolean(configuredAdminEmail) &&
+      user.email?.trim().toLowerCase() === configuredAdminEmail;
+    const role = matchesAdminEmail ? "admin" : profileRow?.role ?? appRole;
 
     if (role !== "admin") {
       const redirectUrl = request.nextUrl.clone();

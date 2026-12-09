@@ -26,7 +26,10 @@ import {
 } from "@/types/database";
 import { createAdminClient, isAdminClientConfigured } from "@/utils/supabase/admin";
 import { createClient, isSupabaseConfigured } from "@/utils/supabase/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import {
+  createClient as createSupabaseClient,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 import { cacheTag } from "next/cache";
 import { cache } from "react";
 
@@ -58,20 +61,20 @@ export const DEFAULT_HOME_SECTIONS_CONTENT: HomeSectionsContent = {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   id: 1,
-  brand_name: "SellorSphere",
+  brand_name: "Kivanto",
   logo_url: "",
-  contact_email: "support@sellorsphere.in",
+  contact_email: "hii@kivanto.in",
   contact_phone: "+91 85869 50386",
-  instagram_url: "https://instagram.com/sellorsphere",
-  youtube_url: "https://youtube.com/@sellorsphere",
-  facebook_url: "https://facebook.com/sellorsphere",
+  instagram_url: "https://instagram.com/kivanto",
+  youtube_url: "https://youtube.com/@kivanto",
+  facebook_url: "https://facebook.com/kivanto",
   whatsapp_number: "918586950386",
   whatsapp_default_message:
-    "Hi SellorSphere! I would like to learn more about your e-commerce services and workshops.",
+    "Hi Kivanto! I would like to learn more about your e-commerce services and workshops.",
   whatsapp_service_message:
-    "Hi SellorSphere! I would like to enquire about your service: {service}.",
+    "Hi Kivanto! I would like to enquire about your service: {service}.",
   whatsapp_workshop_message:
-    'Hi SellorSphere! I want to enroll in "{workshop}" (₹{price}). Please share payment details.',
+    'Hi Kivanto! I want to enroll in "{workshop}" (₹{price}). Please share payment details.',
   show_service_prices: false,
   hero_stats: DEFAULT_HERO_STATS,
   hero_title: "Scale Your E-Commerce Brand Across India",
@@ -85,15 +88,15 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1400&q=85",
   home_sections_content: DEFAULT_HOME_SECTIONS_CONTENT,
   operational_address:
-    "SellorSphere E-Commerce Services, Sector 62, Noida, Uttar Pradesh - 201309, India",
+    "Kivanto E-Commerce Services, Sector 62, Noida, Uttar Pradesh - 201309, India",
   about_us_content:
-    "SellorSphere is an Indian e-commerce growth services and seller education platform helping D2C brands, manufacturers, and marketplace sellers launch and scale profitably.\n\nOur team provides end-to-end onboarding, catalog SEO, A+ storefront design, performance advertising, and settlement reconciliation across Amazon, Flipkart, Meesho, Shopsy, Myntra, and Nykaa.\n\nAlongside managed agency services, we host practitioner-led live workshops and cohorts so founders and in-house catalog teams can master marketplace operations firsthand.",
+    "Kivanto is an Indian e-commerce growth services and seller education platform helping D2C brands, manufacturers, and marketplace sellers launch and scale profitably.\n\nOur team provides end-to-end onboarding, catalog SEO, A+ storefront design, performance advertising, and settlement reconciliation across Amazon, Flipkart, Meesho, Shopsy, Myntra, and Nykaa.\n\nAlongside managed agency services, we host practitioner-led live workshops and cohorts so founders and in-house catalog teams can master marketplace operations firsthand.",
   privacy_policy_content:
-    "Effective Date: December 2026\n\nSellorSphere respects your privacy and is committed to protecting the personal information you share with us.\n\n1. Information We Collect\nWhen you create an account, enroll in a workshop, or contact us, we collect your full name, email address, phone number, and enrollment transaction references.\n\n2. How We Use Information\nWe use your information to deliver workshop access, provide customer support, send enrollment confirmations, and improve our e-commerce services.\n\n3. Payment Security\nAll online payments are processed securely through Razorpay. SellorSphere does not store your credit/debit card, UPI PIN, or net-banking credentials.\n\n4. Data Sharing & Protection\nWe do not sell or rent your personal data to third parties. Data is stored securely using encrypted authentication and database controls.\n\n5. Contact Us\nFor privacy questions or data deletion requests, please reach us at support@sellorsphere.in.",
+    "Effective Date: December 2026\n\nKivanto respects your privacy and is committed to protecting the personal information you share with us.\n\n1. Information We Collect\nWhen you create an account, enroll in a workshop, or contact us, we collect your full name, email address, phone number, and enrollment transaction references.\n\n2. How We Use Information\nWe use your information to deliver workshop access, provide customer support, send enrollment confirmations, and improve our e-commerce services.\n\n3. Payment Security\nAll online payments are processed securely through Razorpay. Kivanto does not store your credit/debit card, UPI PIN, or net-banking credentials.\n\n4. Data Sharing & Protection\nWe do not sell or rent your personal data to third parties. Data is stored securely using encrypted authentication and database controls.\n\n5. Contact Us\nFor privacy questions or data deletion requests, please reach us at hii@kivanto.in.",
   terms_content:
-    "Effective Date: December 2026\n\nBy accessing or purchasing services and workshops on SellorSphere, you agree to the following Terms & Conditions:\n\n1. Services & Workshops\nAll managed marketplace services are governed by mutually agreed project scopes. Live workshops and digital courses grant single-user access to the enrolled participant.\n\n2. User Accounts\nYou are responsible for maintaining the confidentiality of your login credentials and ensuring your contact details remain accurate.\n\n3. Pricing & Payments\nAll workshop and course prices are listed in Indian Rupees (INR) and are payable via Razorpay or approved payment methods prior to access activation.\n\n4. Intellectual Property\nAll workshop recordings, SOPs, templates, and training materials remain the intellectual property of SellorSphere and may not be redistributed or resold.\n\n5. Governing Law\nThese terms are governed by the laws of India, with jurisdiction in Uttar Pradesh, India.",
+    "Effective Date: December 2026\n\nBy accessing or purchasing services and workshops on Kivanto, you agree to the following Terms & Conditions:\n\n1. Services & Workshops\nAll managed marketplace services are governed by mutually agreed project scopes. Live workshops and digital courses grant single-user access to the enrolled participant.\n\n2. User Accounts\nYou are responsible for maintaining the confidentiality of your login credentials and ensuring your contact details remain accurate.\n\n3. Pricing & Payments\nAll workshop and course prices are listed in Indian Rupees (INR) and are payable via Razorpay or approved payment methods prior to access activation.\n\n4. Intellectual Property\nAll workshop recordings, SOPs, templates, and training materials remain the intellectual property of Kivanto and may not be redistributed or resold.\n\n5. Governing Law\nThese terms are governed by the laws of India, with jurisdiction in Uttar Pradesh, India.",
   refund_policy_content:
-    "Effective Date: December 2026\n\nAt SellorSphere, we aim to provide transparent, high-value workshops and marketplace services.\n\n1. Live Workshops & Digital Courses\nBecause workshop seats are limited and digital access links are provisioned immediately upon successful payment, workshop and course enrollments are generally non-refundable once accessed.\n\n2. Rescheduling & Batch Transfers\nIf you are unable to attend a live weekend workshop, please contact us at least 24 hours before the session start time to transfer your seat to the next upcoming batch at no additional cost.\n\n3. Duplicate Payments & Technical Errors\nIn the event of a duplicate payment or failed enrollment after debit, please email your Razorpay payment ID to our support team. Verified duplicate charges are refunded to the original payment method within 5–7 business days.\n\n4. Managed E-Commerce Services\nCancellation or refund terms for custom agency retainers follow the milestone schedule agreed upon during onboarding.",
+    "Effective Date: December 2026\n\nAt Kivanto, we aim to provide transparent, high-value workshops and marketplace services.\n\n1. Live Workshops & Digital Courses\nBecause workshop seats are limited and digital access links are provisioned immediately upon successful payment, workshop and course enrollments are generally non-refundable once accessed.\n\n2. Rescheduling & Batch Transfers\nIf you are unable to attend a live weekend workshop, please contact us at least 24 hours before the session start time to transfer your seat to the next upcoming batch at no additional cost.\n\n3. Duplicate Payments & Technical Errors\nIn the event of a duplicate payment or failed enrollment after debit, please email your Razorpay payment ID to our support team. Verified duplicate charges are refunded to the original payment method within 5–7 business days.\n\n4. Managed E-Commerce Services\nCancellation or refund terms for custom agency retainers follow the milestone schedule agreed upon during onboarding.",
 };
 
 export const PREVIEW_RESULTS: ResultItem[] = [
@@ -139,7 +142,7 @@ export const PREVIEW_REVIEWS: ReviewItem[] = [
     business_name: "KalaCraft Home Decor",
     rating: 5,
     comment:
-      "SellorSphere handled our Amazon Brand Registry and A+ listings seamlessly. Our conversion rate doubled within six weeks.",
+      "Kivanto handled our Amazon Brand Registry and A+ listings seamlessly. Our conversion rate doubled within six weeks.",
     is_approved: true,
     created_at: "2026-11-28T10:00:00Z",
   },
@@ -178,7 +181,7 @@ export const PREVIEW_REVIEWS: ReviewItem[] = [
 export const PREVIEW_FAQS: FaqItem[] = [
   {
     id: "preview-faq-1",
-    question: "Which Indian marketplaces does SellorSphere support?",
+    question: "Which Indian marketplaces does Kivanto support?",
     answer:
       "Amazon, Flipkart, Meesho, Shopsy, Myntra, and Nykaa—covering onboarding, catalog design, advertising, and claims reconciliation.",
     display_order: 1,
@@ -419,7 +422,7 @@ export const PREVIEW_COURSES: Course[] = [
     price: 999,
     image_url:
       "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80",
-    access_link: "https://meet.google.com/sellorsphere-bootcamp",
+    access_link: "https://meet.google.com/kivanto-bootcamp",
     display_order: 1,
     is_active: true,
     countdown_enabled: false,
@@ -440,7 +443,7 @@ export const PREVIEW_COURSES: Course[] = [
     price: 1499,
     image_url:
       "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1200&q=80",
-    access_link: "https://learn.sellorsphere.in/ads-lab",
+    access_link: "https://learn.kivanto.in/ads-lab",
     display_order: 2,
     is_active: true,
     countdown_enabled: false,
@@ -461,7 +464,7 @@ export const PREVIEW_COURSES: Course[] = [
     price: 2499,
     image_url:
       "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80",
-    access_link: "https://learn.sellorsphere.in/brand-cohort",
+    access_link: "https://learn.kivanto.in/brand-cohort",
     display_order: 3,
     is_active: true,
     countdown_enabled: false,
@@ -482,7 +485,7 @@ export const PREVIEW_COURSES: Course[] = [
     price: 1299,
     image_url:
       "https://images.unsplash.com/photo-1556740758-90de374c12ad?auto=format&fit=crop&w=1200&q=80",
-    access_link: "https://learn.sellorsphere.in/value-commerce",
+    access_link: "https://learn.kivanto.in/value-commerce",
     display_order: 4,
     is_active: true,
     countdown_enabled: false,
@@ -694,8 +697,30 @@ export const getCurrentUserProfile = cache(
         profileRow = rowWithRole;
       }
 
+      if (!profileRow && isAdminClientConfigured()) {
+        try {
+          const adminClient = createAdminClient();
+          const { data: adminProfileRow } = await adminClient
+            .from("profiles")
+            .select("full_name, phone, email, role")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (adminProfileRow) {
+            profileRow = adminProfileRow;
+          }
+        } catch {
+          // Ignore admin lookup failure here; fall back to JWT metadata
+        }
+      }
+
       const meta = user.user_metadata ?? {};
       const appMeta = user.app_metadata ?? {};
+      const configuredAdminEmail = (process.env.ADMIN_EMAIL || "")
+        .trim()
+        .toLowerCase();
+      const matchesAdminEmail =
+        Boolean(configuredAdminEmail) &&
+        user.email?.trim().toLowerCase() === configuredAdminEmail;
 
       return {
         id: user.id,
@@ -709,11 +734,12 @@ export const getCurrentUserProfile = cache(
           profileRow?.phone ??
           (typeof meta.phone === "string" ? meta.phone : "") ??
           "",
-        role:
-          profileRow?.role ||
-          (typeof appMeta.role === "string" ? appMeta.role : undefined) ||
-          (typeof meta.role === "string" ? meta.role : undefined) ||
-          "user",
+        role: matchesAdminEmail
+          ? "admin"
+          : profileRow?.role ||
+            (typeof appMeta.role === "string" ? appMeta.role : undefined) ||
+            (typeof meta.role === "string" ? meta.role : undefined) ||
+            "user",
       };
     } catch {
       return null;
@@ -959,12 +985,19 @@ export async function getUserEnrollments(userId: string): Promise<{
         amount_paid:
           typeof record.amount_paid === "number"
             ? record.amount_paid
-            : Number(record.amount_paid ?? 0),
-        payment_status: String(record.payment_status ?? "paid"),
+            : typeof record.amount === "number"
+              ? record.amount
+              : Number(record.amount_paid ?? record.amount ?? 0),
+        payment_status: String(
+          record.payment_status ?? record.status ?? "paid"
+        ),
         payment_reference:
-          typeof record.payment_reference === "string"
-            ? record.payment_reference
-            : null,
+          (typeof record.payment_reference === "string" &&
+            record.payment_reference) ||
+          (typeof record.razorpay_payment_id === "string" &&
+            record.razorpay_payment_id) ||
+          (typeof record.payment_id === "string" && record.payment_id) ||
+          null,
         enrolled_at: String(record.enrolled_at ?? ""),
         courses: courseData ? normalizeCourse(courseData) : null,
       };
@@ -1057,72 +1090,177 @@ export async function getActiveFaqs(): Promise<FaqItem[]> {
   }
 }
 
-export async function getAdminDashboardData(): Promise<{
+export type QueryClientLike = SupabaseClient;
+
+export async function fetchAdminServices(client: QueryClientLike): Promise<{
   services: Service[];
-  courses: Course[];
-  results: ResultItem[];
-  reviews: ReviewItem[];
-  faqs: FaqItem[];
-  siteSettings: SiteSettings;
-  enrollments: AdminEnrollmentRow[];
+  error?: string;
 }> {
-  if (!isSupabaseConfigured()) {
-    return {
-      services: [],
-      courses: [],
-      results: [],
-      reviews: [],
-      faqs: [],
-      siteSettings: DEFAULT_SITE_SETTINGS,
-      enrollments: [],
-    };
+  const { data, error } = await client
+    .from("services")
+    .select(
+      "id, title, description, platforms, price_label, image_url, sub_services, is_highlight, is_active, display_order, created_at"
+    )
+    .order("display_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    return { services: [], error: error.message };
   }
 
-  const client = isAdminClientConfigured()
-    ? createAdminClient()
-    : await createClient();
+  return {
+    services: (data ?? []).map((row) =>
+      normalizeService(row as Record<string, unknown>)
+    ),
+  };
+}
 
-  const [
-    servicesRes,
-    coursesRes,
-    resultsRes,
-    reviewsRes,
-    faqsRes,
-    settings,
-    enrollmentsRes,
-    profilesRes,
-  ] = await Promise.all([
-    client
-      .from("services")
-      .select("*")
-      .order("display_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    client
+export async function fetchAdminCourses(client: QueryClientLike): Promise<{
+  courses: Course[];
+  error?: string;
+}> {
+  const primary = await client
+    .from("courses")
+    .select(
+      "id, title, description, type, price, image_url, access_link, whatsapp_link, group_link, display_order, is_active, countdown_enabled, countdown_target, countdown_show_days, countdown_show_hours, countdown_show_minutes, countdown_show_seconds, countdown_label, created_at"
+    )
+    .order("display_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  let rows: Record<string, unknown>[] = (primary.data ?? []) as Record<
+    string,
+    unknown
+  >[];
+  let error = primary.error;
+
+  if (
+    error &&
+    (error.message.includes("display_order") ||
+      error.message.includes("countdown_") ||
+      error.message.includes("whatsapp_link") ||
+      error.message.includes("group_link"))
+  ) {
+    const retry = await client
       .from("courses")
-      .select("*")
-      .order("display_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    client
-      .from("results")
-      .select("*")
-      .order("display_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    client
-      .from("reviews")
-      .select("*")
-      .order("created_at", { ascending: false }),
-    client
-      .from("faqs")
-      .select("*")
-      .order("display_order", { ascending: true })
-      .order("created_at", { ascending: true }),
-    getSiteSettings(),
+      .select(
+        "id, title, description, type, price, image_url, access_link, is_active, created_at"
+      )
+      .order("created_at", { ascending: true });
+    rows = (retry.data ?? []) as Record<string, unknown>[];
+    error = retry.error;
+  }
+
+  if (error) {
+    return { courses: [], error: error.message };
+  }
+
+  return {
+    courses: rows.map((row) => normalizeCourse(row)),
+  };
+}
+
+export async function fetchAdminResults(client: QueryClientLike): Promise<{
+  results: ResultItem[];
+  error?: string;
+}> {
+  const { data, error } = await client
+    .from("results")
+    .select(
+      "id, title, description, image_url, display_order, is_active, created_at"
+    )
+    .order("display_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    return { results: [], error: error.message };
+  }
+
+  return {
+    results: (data ?? []).map((row) =>
+      normalizeResult(row as Record<string, unknown>)
+    ),
+  };
+}
+
+export async function fetchAdminReviews(client: QueryClientLike): Promise<{
+  reviews: ReviewItem[];
+  error?: string;
+}> {
+  const { data, error } = await client
+    .from("reviews")
+    .select(
+      "id, reviewer_name, business_name, rating, comment, is_approved, created_at"
+    )
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return { reviews: [], error: error.message };
+  }
+
+  return {
+    reviews: (data ?? []).map((row) =>
+      normalizeReview(row as Record<string, unknown>)
+    ),
+  };
+}
+
+export async function fetchAdminFaqs(client: QueryClientLike): Promise<{
+  faqs: FaqItem[];
+  error?: string;
+}> {
+  const { data, error } = await client
+    .from("faqs")
+    .select("id, question, answer, display_order, is_active, created_at")
+    .order("display_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    return { faqs: [], error: error.message };
+  }
+
+  return {
+    faqs: (data ?? []).map((row) =>
+      normalizeFaq(row as Record<string, unknown>)
+    ),
+  };
+}
+
+export async function fetchAdminSiteSettings(client: QueryClientLike): Promise<{
+  settings: SiteSettings;
+  error?: string;
+}> {
+  const { data, error } = await client
+    .from("site_settings")
+    .select("*")
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    return { settings: DEFAULT_SITE_SETTINGS, error: error.message };
+  }
+
+  return {
+    settings: data
+      ? mapSiteSettingsRow(data as Record<string, unknown>)
+      : DEFAULT_SITE_SETTINGS,
+  };
+}
+
+export async function fetchAdminEnrollments(client: QueryClientLike): Promise<{
+  enrollments: AdminEnrollmentRow[];
+  error?: string;
+}> {
+  const [enrollmentsRes, profilesRes] = await Promise.all([
     client
       .from("enrollments")
       .select("*, courses(title)")
       .order("enrolled_at", { ascending: false }),
     client.from("profiles").select("id, full_name, email"),
   ]);
+
+  if (enrollmentsRes.error) {
+    return { enrollments: [], error: enrollmentsRes.error.message };
+  }
 
   const profileMap = new Map<
     string,
@@ -1147,40 +1285,100 @@ export async function getAdminDashboardData(): Promise<{
         id: String(record.id ?? ""),
         user_id: userId,
         course_id: String(record.course_id ?? ""),
-        student_name: profile?.full_name || "Registered Seller",
-        student_email: profile?.email || userId.slice(0, 8),
+        student_name:
+          profile?.full_name ||
+          (typeof record.user_name === "string" && record.user_name.trim()) ||
+          "Registered Seller",
+        student_email:
+          profile?.email ||
+          (typeof record.user_email === "string" && record.user_email.trim()) ||
+          userId.slice(0, 8),
         course_title: String(courseObj?.title ?? "Course"),
         amount_paid:
           typeof record.amount_paid === "number"
             ? record.amount_paid
-            : Number(record.amount_paid ?? 0),
+            : typeof record.amount === "number"
+              ? record.amount
+              : Number(record.amount_paid ?? record.amount ?? 0),
         payment_reference:
-          typeof record.payment_reference === "string"
-            ? record.payment_reference
-            : null,
-        payment_status: String(record.payment_status ?? "paid"),
+          (typeof record.payment_reference === "string" &&
+            record.payment_reference) ||
+          (typeof record.razorpay_payment_id === "string" &&
+            record.razorpay_payment_id) ||
+          (typeof record.payment_id === "string" && record.payment_id) ||
+          null,
+        payment_status: String(
+          record.payment_status ?? record.status ?? "paid"
+        ),
         enrolled_at: String(record.enrolled_at ?? ""),
       };
     }
   );
 
   return {
-    services: (servicesRes.data ?? []).map((row) =>
-      normalizeService(row as Record<string, unknown>)
-    ),
-    courses: (coursesRes.data ?? []).map((row) =>
-      normalizeCourse(row as Record<string, unknown>)
-    ),
-    results: (resultsRes.data ?? []).map((row) =>
-      normalizeResult(row as Record<string, unknown>)
-    ),
-    reviews: (reviewsRes.data ?? []).map((row) =>
-      normalizeReview(row as Record<string, unknown>)
-    ),
-    faqs: (faqsRes.data ?? []).map((row) =>
-      normalizeFaq(row as Record<string, unknown>)
-    ),
-    siteSettings: settings,
     enrollments,
+    error: profilesRes.error ? `profiles: ${profilesRes.error.message}` : undefined,
+  };
+}
+
+export async function getAdminDashboardData(): Promise<{
+  services: Service[];
+  courses: Course[];
+  results: ResultItem[];
+  reviews: ReviewItem[];
+  faqs: FaqItem[];
+  siteSettings: SiteSettings;
+  errors: string[];
+}> {
+  if (!isSupabaseConfigured()) {
+    return {
+      services: [],
+      courses: [],
+      results: [],
+      reviews: [],
+      faqs: [],
+      siteSettings: DEFAULT_SITE_SETTINGS,
+      errors: [
+        "Supabase is not configured (NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY missing).",
+      ],
+    };
+  }
+
+  const client = isAdminClientConfigured()
+    ? createAdminClient()
+    : await createClient();
+
+  const [
+    servicesRes,
+    coursesRes,
+    resultsRes,
+    reviewsRes,
+    faqsRes,
+    settingsRes,
+  ] = await Promise.all([
+    fetchAdminServices(client),
+    fetchAdminCourses(client),
+    fetchAdminResults(client),
+    fetchAdminReviews(client),
+    fetchAdminFaqs(client),
+    fetchAdminSiteSettings(client),
+  ]);
+
+  const errors: string[] = [];
+  if (servicesRes.error) errors.push(`Services: ${servicesRes.error}`);
+  if (coursesRes.error) errors.push(`Workshops & Courses: ${coursesRes.error}`);
+  if (resultsRes.error) errors.push(`Our Results: ${resultsRes.error}`);
+  if (reviewsRes.error) errors.push(`Reviews: ${reviewsRes.error}`);
+  if (faqsRes.error) errors.push(`FAQs: ${faqsRes.error}`);
+  if (settingsRes.error) errors.push(`Site Settings: ${settingsRes.error}`);
+
+  return {
+    services: servicesRes.services,
+    courses: coursesRes.courses,
+    results: resultsRes.results,
+    reviews: reviewsRes.reviews,
+    faqs: faqsRes.faqs,
+    siteSettings: settingsRes.settings,
+    errors,
   };
 }

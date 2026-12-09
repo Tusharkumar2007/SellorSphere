@@ -133,10 +133,17 @@ export function normalizeCourse(row: Record<string, unknown>): Course {
       typeof row.image_url === "string" && row.image_url.trim()
         ? row.image_url
         : FALLBACK_COURSE_IMAGE,
-    access_link:
-      typeof row.access_link === "string" && row.access_link.trim()
-        ? row.access_link
-        : null,
+    access_link: (() => {
+      const candidate =
+        (typeof row.access_link === "string" && row.access_link.trim()) ||
+        (typeof row.whatsapp_link === "string" && row.whatsapp_link.trim()) ||
+        (typeof row.group_link === "string" && row.group_link.trim()) ||
+        "";
+      if (!candidate) return null;
+      return /^https?:\/\//i.test(candidate)
+        ? candidate
+        : `https://${candidate}`;
+    })(),
     display_order:
       typeof row.display_order === "number" ? row.display_order : 0,
     is_active: row.is_active !== false,

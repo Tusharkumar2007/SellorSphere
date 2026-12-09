@@ -19,7 +19,7 @@ async function AdminContent() {
     reviews,
     faqs,
     siteSettings,
-    enrollments,
+    errors,
   } = await getAdminDashboardData();
 
   return (
@@ -30,7 +30,7 @@ async function AdminContent() {
       initialReviews={reviews}
       initialFaqs={faqs}
       initialSettings={siteSettings}
-      initialEnrollments={enrollments}
+      initialErrors={errors}
     />
   );
 }

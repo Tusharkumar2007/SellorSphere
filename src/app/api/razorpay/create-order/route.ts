@@ -107,6 +107,8 @@ export async function POST(request: Request) {
       notes: {
         course_id: course.id,
         user_id: user.id,
+        courseId: course.id,
+        userId: user.id,
       },
     });
 

@@ -9,11 +9,11 @@ interface BrandMarkProps {
 
 export function BrandMark({
   inverted = false,
-  brandName = "SellorSphere",
+  brandName = "Kivanto",
   logoUrl = "",
 }: BrandMarkProps) {
   const cleanLogo = logoUrl.trim();
-  const cleanName = brandName.trim() || "SellorSphere";
+  const cleanName = brandName.trim() || "Kivanto";
 
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
